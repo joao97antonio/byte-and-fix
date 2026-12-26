@@ -1,0 +1,56 @@
+{
+  "luminaria": {
+    "nome": "Luminária LED de bancada",
+    "preco": 160,
+    "manutencao": 5,
+    "reputacao_min": 5,
+    "descricao": "Luz fria e direta: inspeções visuais e com lanterna revelam detalhes com mais facilidade (+1 pista visual).",
+    "efeito": "Ao usar inspeção ou lanterna pela primeira vez, uma dica adicional da placa é registrada.",
+    "icone": "lamp"
+  },
+  "tapete": {
+    "nome": "Tapete antiestático + aterramento",
+    "preco": 240,
+    "manutencao": 8,
+    "reputacao_min": 12,
+    "descricao": "Segurança para placas sensíveis: reduz a penalidade de reputação por erros de reparo e aumenta a satisfação.",
+    "efeito": "Penalidade de erro reduzida em 40% e +2 de reputação em serviços perfeitos.",
+    "icone": "mat"
+  },
+  "bancada": {
+    "nome": "Bancada ampliada",
+    "preco": 300,
+    "manutencao": 10,
+    "reputacao_min": 15,
+    "descricao": "Mais espaço e organização: cada expediente ganha +90 minutos de trabalho.",
+    "efeito": "+90 min por dia.",
+    "icone": "bench"
+  },
+  "recepcao": {
+    "nome": "Recepção com assentos",
+    "preco": 380,
+    "manutencao": 12,
+    "reputacao_min": 22,
+    "descricao": "Atende mais gente sem corrida: +1 cliente por dia e clientes com orçamento maior.",
+    "efeito": "+1 cliente por dia, +10% no orçamento dos clientes.",
+    "icone": "chair"
+  },
+  "site": {
+    "nome": "Site e placa na vitrine",
+    "preco": 450,
+    "manutencao": 15,
+    "reputacao_min": 30,
+    "descricao": "A oficina fica conhecida no bairro: mais reputação por serviço bem feito e clientes melhores.",
+    "efeito": "+35% de ganho de reputação e desbloqueia casos de dificuldade 3.",
+    "icone": "sign"
+  },
+  "estacao_dados": {
+    "nome": "Estação de recuperação de dados",
+    "preco": 520,
+    "manutencao": 18,
+    "reputacao_min": 35,
+    "descricao": "Equipamento para salvar arquivos de discos danificados, com cobrança adicional.",
+    "efeito": "Libera o serviço extra 'Recuperação de dados' (+R$ 80) para qualquer cliente.",
+    "icone": "data"
+  }
+}

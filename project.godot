@@ -1,0 +1,46 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="BYTE & FIX"
+config/description="Simulador de oficina de conserto de computadores"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+GameManager="*res://scripts/autoload/game_manager.gd"
+DataDB="*res://scripts/autoload/data_db.gd"
+InventoryManager="*res://scripts/autoload/inventory_manager.gd"
+EconomyManager="*res://scripts/autoload/economy_manager.gd"
+ProgressionManager="*res://scripts/autoload/progression_manager.gd"
+CustomerManager="*res://scripts/autoload/customer_manager.gd"
+DiagnosticSystem="*res://scripts/autoload/diagnostic_system.gd"
+RepairSystem="*res://scripts/autoload/repair_system.gd"
+UIManager="*res://scripts/autoload/ui_manager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+common/auto_focus_strategy=1
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

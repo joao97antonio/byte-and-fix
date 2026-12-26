@@ -1,0 +1,137 @@
+{
+  "reconnect_cables": {
+    "nome": "Reassentar / reconectar cabos",
+    "tempo": 15,
+    "ferramentas": ["screwdriver"],
+    "peca": "",
+    "peca_obrigatoria": false,
+    "descricao": "Reassenta conectores SATA e ATX, verifica travamentos e organiza a fiação sem trocar peças.",
+    "custo_mao_de_obra": 25
+  },
+  "replace_cable": {
+    "nome": "Substituir cabo SATA / ATX",
+    "tempo": 20,
+    "ferramentas": ["screwdriver"],
+    "peca": "cable",
+    "peca_obrigatoria": true,
+    "descricao": "Troca um cabo com trava danificada ou conector gasto por uma peça nova do estoque.",
+    "custo_mao_de_obra": 35
+  },
+  "reseat_ram": {
+    "nome": "Reencaixar módulos de RAM",
+    "tempo": 15,
+    "ferramentas": ["screwdriver"],
+    "peca": "",
+    "peca_obrigatoria": false,
+    "descricao": "Remove os módulos, limpa os contatos com borracha e reassenta até o clique.",
+    "custo_mao_de_obra": 30
+  },
+  "clean_pc": {
+    "nome": "Limpeza interna completa",
+    "tempo": 20,
+    "ferramentas": ["screwdriver"],
+    "peca": "",
+    "peca_obrigatoria": false,
+    "descricao": "Remove poeira de filtros, dissipador e ventoinhas com ar comprimido e pincel.",
+    "custo_mao_de_obra": 35
+  },
+  "replace_thermal_paste": {
+    "nome": "Limpar dissipador e trocar pasta térmica",
+    "tempo": 25,
+    "ferramentas": ["screwdriver"],
+    "peca": "thermal_paste",
+    "peca_obrigatoria": true,
+    "descricao": "Desmonta o cooler, limpa a pasta ressecada e aplica composto novo.",
+    "custo_mao_de_obra": 45
+  },
+  "replace_fan": {
+    "nome": "Substituir ventoinha",
+    "tempo": 20,
+    "ferramentas": ["screwdriver"],
+    "peca": "fan",
+    "peca_obrigatoria": true,
+    "descricao": "Troca a ventoinha danificada e reconecta o cabo PWM/3 pinos.",
+    "custo_mao_de_obra": 40
+  },
+  "replace_psu": {
+    "nome": "Substituir fonte de alimentação",
+    "tempo": 30,
+    "ferramentas": ["screwdriver"],
+    "peca": "psu",
+    "peca_obrigatoria": true,
+    "descricao": "Remove a fonte defeituosa e instala uma nova, conferindo todas as linhas.",
+    "custo_mao_de_obra": 60
+  },
+  "replace_ram": {
+    "nome": "Substituir módulo de RAM",
+    "tempo": 20,
+    "ferramentas": ["screwdriver"],
+    "peca": "ram",
+    "peca_obrigatoria": true,
+    "descricao": "Troca o módulo com erro de bits e valida a inicialização.",
+    "custo_mao_de_obra": 45
+  },
+  "replace_storage": {
+    "nome": "Substituir HD/SSD",
+    "tempo": 40,
+    "ferramentas": ["screwdriver"],
+    "peca": "storage",
+    "peca_obrigatoria": true,
+    "descricao": "Instala novo disco e clona/copia os dados legíveis do antigo.",
+    "custo_mao_de_obra": 75
+  },
+  "replace_gpu": {
+    "nome": "Substituir placa de vídeo",
+    "tempo": 35,
+    "ferramentas": ["screwdriver"],
+    "peca": "gpu",
+    "peca_obrigatoria": true,
+    "descricao": "Remove a GPU com artefatos, instala a nova e testa a saída de vídeo.",
+    "custo_mao_de_obra": 80
+  },
+  "replace_motherboard": {
+    "nome": "Substituir placa-mãe",
+    "tempo": 60,
+    "ferramentas": ["screwdriver"],
+    "peca": "mobo",
+    "peca_obrigatoria": true,
+    "descricao": "Transfere CPU, memória e placas para uma placa-mãe nova.",
+    "custo_mao_de_obra": 110
+  },
+  "repair_solder": {
+    "nome": "Refazer solda / reparo de placa",
+    "tempo": 45,
+    "ferramentas": ["soldering"],
+    "peca": "",
+    "peca_obrigatoria": false,
+    "descricao": "Refunde pontos de solda fria e reforça conectores na placa-mãe.",
+    "custo_mao_de_obra": 95
+  },
+  "reinstall_os": {
+    "nome": "Reparar / reinstalar sistema",
+    "tempo": 45,
+    "ferramentas": ["diag_usb"],
+    "peca": "",
+    "peca_obrigatoria": false,
+    "descricao": "Restaura a inicialização e os arquivos de sistema preservando documentos.",
+    "custo_mao_de_obra": 65
+  },
+  "reinstall_drivers": {
+    "nome": "Reinstalar drivers",
+    "tempo": 25,
+    "ferramentas": ["diag_usb"],
+    "peca": "",
+    "peca_obrigatoria": false,
+    "descricao": "Remove versões conflitantes em modo seguro e instala drivers estáveis.",
+    "custo_mao_de_obra": 50
+  },
+  "reset_bios": {
+    "nome": "Resetar e configurar BIOS",
+    "tempo": 15,
+    "ferramentas": ["screwdriver"],
+    "peca": "",
+    "peca_obrigatoria": false,
+    "descricao": "Limpa o CMOS via jumper e ajusta perfil de memória, voltagem e ordem de boot.",
+    "custo_mao_de_obra": 35
+  }
+}

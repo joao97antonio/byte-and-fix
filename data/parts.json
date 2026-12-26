@@ -1,0 +1,74 @@
+{
+  "psu": {
+    "nome": "Fonte de alimentação",
+    "icone": "psu",
+    "qualidades": {
+      "budget": {"nome": "Econômica 450W", "preco": 95, "fiabilidade": 0.80, "nota": "Barata; pode dar problemas em poucos meses."},
+      "standard": {"nome": "Padrão 550W", "preco": 165, "fiabilidade": 0.94, "nota": "Equilíbrio entre custo e segurança."},
+      "premium": {"nome": "Modular 650W Gold", "preco": 280, "fiabilidade": 0.99, "nota": "Silenciosa, estável e com garantia."}
+    }
+  },
+  "ram": {
+    "nome": "Memória RAM",
+    "icone": "ram",
+    "qualidades": {
+      "budget": {"nome": "8GB DDR3 usada", "preco": 65, "fiabilidade": 0.82, "nota": "Peça recondicionada, testada superficialmente."},
+      "standard": {"nome": "8GB DDR3 nova", "preco": 115, "fiabilidade": 0.95, "nota": "Marca confiável, compatível com a maioria das placas."},
+      "premium": {"nome": "16GB DDR4", "preco": 210, "fiabilidade": 0.99, "nota": "Alta velocidade e baixa latência."}
+    }
+  },
+  "gpu": {
+    "nome": "Placa de vídeo",
+    "icone": "gpu",
+    "qualidades": {
+      "budget": {"nome": "GT 710 recondicionada", "preco": 220, "fiabilidade": 0.80, "nota": "Básica para escritório e vídeo."},
+      "standard": {"nome": "GTX 1050 Ti", "preco": 420, "fiabilidade": 0.94, "nota": "Boa para jogos leves e multimídia."},
+      "premium": {"nome": "RTX 3060", "preco": 820, "fiabilidade": 0.99, "nota": "Desempenho de sobra e garantia longa."}
+    }
+  },
+  "storage": {
+    "nome": "Armazenamento (HD/SSD)",
+    "icone": "storage",
+    "qualidades": {
+      "budget": {"nome": "HD 500GB recondicionado", "preco": 85, "fiabilidade": 0.78, "nota": "Econômico, mas lento e com desgaste prévio."},
+      "standard": {"nome": "SSD 480GB", "preco": 160, "fiabilidade": 0.95, "nota": "Rápido e confiável para o dia a dia."},
+      "premium": {"nome": "SSD NVMe 1TB", "preco": 290, "fiabilidade": 0.99, "nota": "Velocidade máxima e alta durabilidade."}
+    }
+  },
+  "mobo": {
+    "nome": "Placa-mãe",
+    "icone": "mobo",
+    "qualidades": {
+      "budget": {"nome": "Placa OEM usada", "preco": 175, "fiabilidade": 0.80, "nota": "Funcional, porém sem garantia e com poucos recursos."},
+      "standard": {"nome": "Placa ATX de marca", "preco": 320, "fiabilidade": 0.95, "nota": "Estável, boa ventilação e BIOS atualizável."},
+      "premium": {"nome": "Placa ATX premium", "preco": 560, "fiabilidade": 0.99, "nota": "Componentes reforçados e recursos avançados."}
+    }
+  },
+  "fan": {
+    "nome": "Ventoinha",
+    "icone": "fan",
+    "qualidades": {
+      "budget": {"nome": "Ventoinha genérica", "preco": 22, "fiabilidade": 0.80, "nota": "Barulhenta, mas cumpre a função."},
+      "standard": {"nome": "Ventoinha 120mm", "preco": 45, "fiabilidade": 0.95, "nota": "Silenciosa e com rolamento de esferas."},
+      "premium": {"nome": "Ventoinha PWM premium", "preco": 85, "fiabilidade": 0.99, "nota": "Controle automático de rotação e longa vida útil."}
+    }
+  },
+  "thermal_paste": {
+    "nome": "Pasta térmica",
+    "icone": "paste",
+    "qualidades": {
+      "budget": {"nome": "Pasta comum", "preco": 12, "fiabilidade": 0.85, "nota": "Resolve o problema agora, seca mais rápido."},
+      "standard": {"nome": "Pasta de silicone", "preco": 25, "fiabilidade": 0.95, "nota": "Boa condutividade e durabilidade."},
+      "premium": {"nome": "Composto de prata", "preco": 48, "fiabilidade": 0.99, "nota": "Máxima transferência térmica."}
+    }
+  },
+  "cable": {
+    "nome": "Cabo SATA / ATX",
+    "icone": "cable",
+    "qualidades": {
+      "budget": {"nome": "Cabo simples", "preco": 10, "fiabilidade": 0.85, "nota": "Funciona, mas o encaixe é frouxo."},
+      "standard": {"nome": "Cabo com trava", "preco": 18, "fiabilidade": 0.96, "nota": "Conector firme e blindado."},
+      "premium": {"nome": "Cabo trançado", "preco": 32, "fiabilidade": 0.99, "nota": "Ótimo acabamento e durabilidade."}
+    }
+  }
+}
