@@ -119,7 +119,9 @@ static func scroll(conteudo: Control, min_alt: float = 100.0) -> ScrollContainer
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	sc.custom_minimum_size = Vector2(0, min_alt)
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	conteudo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(conteudo)
 	return sc
 

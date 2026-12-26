@@ -57,6 +57,7 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel", UIKit.box(UIKit.PANEL_DARK, UIKit.BORDER, 2, 10))
 	custom_minimum_size = Vector2(480, 0)
 	var v := UIKit.vbox(8)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(v)
 	var cab := UIKit.hbox(10)
 	v.add_child(cab)
@@ -78,6 +79,7 @@ func _ready() -> void:
 	v.add_child(UIKit.title("PRATELEIRA DE FERRAMENTAS", 12, UIKit.CYAN))
 	_shelf = GridContainer.new()
 	_shelf.columns = 4
+	_shelf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_shelf.add_theme_constant_override("h_separation", 6)
 	_shelf.add_theme_constant_override("v_separation", 6)
 	v.add_child(_shelf)
@@ -138,6 +140,7 @@ func _montar_prateleira(_arg: Variant = null) -> void:
 		var b := UIKit.button("%s\n%d min" % [String(apelidos.get(tid, d["nome"])), int(d["tempo"])], UIKit.BTN_NEUTRAL, 10)
 		b.icon = PixelArt.icon_texture(String(d.get("icone", "mobo")), 3)
 		b.custom_minimum_size = Vector2(104, 48)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.tooltip_text = "%s\n%s\nAlvo ideal: %s" % [d["nome"], d["descricao"], DataDB.nome_componente(String(d["alvo"])) if String(d["alvo"]) != "qualquer" else "Qualquer componente"]
 		b.pressed.connect(func(): _selecionar_ferramenta(tid))
 		_shelf.add_child(b)

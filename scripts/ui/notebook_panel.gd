@@ -22,6 +22,7 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel", UIKit.box(UIKit.PANEL_DARK, UIKit.BORDER, 2, 10))
 	custom_minimum_size = Vector2(300, 0)
 	_v = UIKit.vbox(7)
+	_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(_v)
 	_v.add_child(UIKit.title("LAUDO DO TÉCNICO", 14))
 	_v.add_child(UIKit.separator())
