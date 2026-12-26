@@ -74,10 +74,13 @@ func _rodar() -> void:
 			if tid in ["power_on", "screwdriver", "inspection", "flashlight"]:
 				continue
 			if not InventoryManager.has_tool(String(tid)):
-				if float(DataDB.tools[tid]["reputacao_min"]) <= ProgressionManager.reputacao():
-					GameManager.state["money"] = maxf(GameManager.state["money"], 1500.0)
-					var compra: Dictionary = InventoryManager.buy_tool(String(tid))
-					_assert(bool(compra["ok"]), "Falha ao comprar ferramenta " + tid)
+				if float(DataDB.tools[tid]["reputacao_min"]) > ProgressionManager.reputacao():
+					continue
+				GameManager.state["money"] = maxf(GameManager.state["money"], 1500.0)
+				var compra: Dictionary = InventoryManager.buy_tool(String(tid))
+				_assert(bool(compra["ok"]), "Falha ao comprar ferramenta " + tid)
+				if not bool(compra["ok"]):
+					continue
 			var alvo := String(DataDB.tools[tid]["alvo"])
 			if alvo == "qualquer":
 				alvo = "mobo"

@@ -2,9 +2,9 @@ name: Build and deploy BYTE & FIX Web
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Install Godot and Web export templates
         uses: chickensoft-games/setup-godot@v2
@@ -34,15 +34,24 @@ jobs:
       - name: Run gameplay regression checks
         run: godot --headless --path . --script res://tests/test_runner.gd
 
+      - name: Check UI layouts
+        run: godot --headless --path . --script res://tests/layout_check.gd
+
       - name: Export Web build
         run: |
-          mkdir -p build/web
-          godot --headless --path . --export-release "Web" build/web/index.html
+          mkdir -p web-build
+          godot --headless --path . --export-release "Web" web-build/index.html
 
-      - name: Check exported files
+      - name: Center the responsive Web canvas
+        run: python3 scripts/prepare_web_export.py web-build/index.html
+
+      - name: Verify Web build
         run: |
-          test -s build/web/index.html
-          find build/web -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+          test -s web-build/index.html
+          grep -q 'BYTEFIX_CENTERED_WEB_CANVAS' web-build/index.html
+          find web-build -maxdepth 1 -type f -name '*.wasm' -size +0c | grep -q .
+          find web-build -maxdepth 1 -type f -name '*.pck' -size +0c | grep -q .
+          find web-build -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
 
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
@@ -52,7 +61,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
-          path: build/web
+          path: web-build
 
   deploy:
     if: github.event_name != 'pull_request'

@@ -2,6 +2,7 @@ extends SceneTree
 ## Verificação de layout em 1280x720 e dos painéis de faturamento/resultado.
 
 var GameManager: Node
+var DataDB: Node
 var UIManager: Node
 var DiagnosticSystem: Node
 var RepairSystem: Node
@@ -11,6 +12,7 @@ var problemas: Array = []
 
 func _initialize() -> void:
 	GameManager = root.get_node("GameManager")
+	DataDB = root.get_node("DataDB")
 	UIManager = root.get_node("UIManager")
 	DiagnosticSystem = root.get_node("DiagnosticSystem")
 	RepairSystem = root.get_node("RepairSystem")
