@@ -146,11 +146,18 @@ func _atualizar() -> void:
 			var p := UIKit.panel(UIKit.PANEL_MID, UIKit.BORDER_DIM, 6)
 			var pv := UIKit.vbox(2)
 			p.add_child(pv)
-			pv.add_child(UIKit.label("[%s] %s → %s" % [e["hora"], e["ferramenta"], e["alvo"]], 10, UIKit.AMBER, true))
+			pv.add_child(UIKit.label("E%02d • %s • %s → %s" % [int(e.get("ordem", 0)), e["hora"], e["ferramenta"], e["alvo"]], 10, UIKit.AMBER, true))
 			pv.add_child(UIKit.label(String(e["texto"]), 11, UIKit.CREAM, true))
 			_findings_box.add_child(p)
 	if DiagnosticSystem.hipotese != "":
 		_hip_lbl.text = "Hipótese: " + String(DataDB.faults.get(DiagnosticSystem.hipotese, {}).get("nome_curto", "?"))
+		for i in range(1, _hip_option.item_count):
+			if String(_hip_option.get_item_metadata(i)) == DiagnosticSystem.hipotese:
+				_hip_option.select(i)
+				break
+	else:
+		_hip_lbl.text = "Hipótese: nenhuma"
+		_hip_option.select(0)
 	_rescate.visible = _tab_atual == "REPARO" and RepairSystem.pode_resgatar_dados()
 	_montar_reparos()
 

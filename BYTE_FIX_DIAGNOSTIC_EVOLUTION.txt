@@ -1,0 +1,82 @@
+BYTE & FIX — RELATÓRIO DE EVOLUÇÃO DO SISTEMA DE DIAGNÓSTICO
+============================================================
+
+Escopo
+------
+Foi feita uma evolução incremental do registro de evidências e da apresentação do caderno. Os 30 casos, as 13 ferramentas, as falhas únicas por computador, as regras de reparo, a economia, a reputação e a progressão foram preservados. Não foi implementada geração procedural, simulação física ou uma interface nova.
+
+ARQUITETURA ANTES
+-----------------
+`scripts/autoload/diagnostic_system.gd` guardava os exames em `achados`, mas cada registro continha basicamente hora, nome da ferramenta, alvo e texto. A função `_obter_pista()` consultava `DataDB.faults[caso.falha].pistas[tool_id]` e devolvia o texto escrito para a falha verdadeira. Quando o alvo não era compatível, devolvia uma mensagem neutra. Os dados eram apresentados pelo `NotebookPanel`.
+
+A hipótese era guardada separadamente em `DiagnosticSystem.hipotese`. `GameManager.definir_resultado_e_avancar()` comparava essa hipótese com a falha real somente ao avaliar reputação. `RepairSystem.executar()` consultava a lista `reparos` da falha real; portanto, a hipótese nunca validou nem escolheu o reparo.
+
+ARQUITETURA DEPOIS
+------------------
+A falha verdadeira continua privada no estado do atendimento. O resultado de um exame passa por `_obter_pista()` e vira um registro de evidência estruturado em `DiagnosticSystem.aplicar()`. O registro contém:
+
+- `id`: identificador sequencial, combinado com dia, caso e posição na agenda;
+- `atendimento_id` e `caso_id`;
+- `ordem` e `hora`;
+- `ferramenta_id` e nome legível da ferramenta;
+- `componente_id` e nome legível do alvo, ou `geral` para exame global;
+- `evidencia_id`, um código interno de resultado que pode ser compartilhado;
+- `texto`, a observação exibida ao jogador;
+- `origem`, como teste ou luminária.
+
+O sinal `finding_added` continua notificando a interface e `achados` permanece como o caderno da sessão. A luminária, quando disponível, também produz um registro com origem própria. Ferramentas e bloqueios de repetição, abertura do gabinete, cobrança de tempo e resposta a alvo inválido mantêm o fluxo anterior.
+
+AMBIGUIDADE INTRODUZIDA
+-----------------------
+Em `data/faults.json`, as entradas existentes de `pistas` continuam compatíveis com texto simples. Algumas agora aceitam um objeto com `evidencia_id` e `texto`. Assim, duas falhas podem gerar a mesma observação inicial sem fingir que um teste foi aleatório:
+
+- `cpu_overheat` e `fan_failure` compartilham `temperatura_alta` no monitor térmico. O resultado informa aquecimento e desligamento, mas não identifica sozinho se a origem é poeira/pasta térmica ou uma ventoinha parada. Inspeção e exame físico podem ajudar a separar as causas.
+- `loose_cable`, `storage_failure`, `os_corruption` e `driver_conflict` compartilham `post_basico_ok` no teste POST. O POST básico não localiza, por si só, um problema que aparece depois da inicialização.
+- Os resultados de `power_on` para `ram_loose` e `ram_defect` compartilham `boot_sem_imagem`, indicando uma inicialização sem imagem e pedindo outro exame.
+
+Os textos são regras autorais fixas e coerentes, não resultados sorteados. A interface mostra a descrição natural, não o ID da falha nem o código interno da evidência.
+
+HIPÓTESE E CADERNO
+------------------
+`NotebookPanel` continua mostrando o histórico e a escolha de hipótese. Cada evidência agora mostra sua ordem junto da hora, ferramenta e componente. A hipótese segue sendo escolhida pelo jogador; pode ser trocada registrando outra opção. Ao atualizar o caderno, a opção exibida volta a refletir a hipótese atualmente registrada.
+
+Não há resolução automática de suspeitos, pontuação de confiança ou revelação da resposta após um exame. `GameManager` continua avaliando a hipótese separadamente no fechamento. `RepairSystem` continua comparando o reparo executado à falha real, mesmo quando a hipótese registrada estiver errada.
+
+CASOS E CONTEÚDO
+----------------
+Nenhum dos 30 objetos em `data/cases.json` precisou ser editado. As situações ambíguas foram introduzidas nas observações das falhas em `data/faults.json`, então todos os casos que apontam para essas falhas herdam o comportamento. Os sintomas e informações dos clientes permanecem intactos.
+
+ARQUIVOS MODIFICADOS
+--------------------
+- `scripts/autoload/diagnostic_system.gd` — cria evidências identificadas e ordenadas, normaliza textos e resultados estruturados e mantém resultado neutro para alvo incompatível.
+- `scripts/ui/notebook_panel.gd` — apresenta a ordem do exame e sincroniza a opção visual com a hipótese registrada.
+- `data/faults.json` — adiciona resultados compartilhados em casos selecionados para permitir evidência ambígua e novos exames de distinção.
+- `tests/test_runner.gd` — verifica os 30 casos e 13 instrumentos, metadados da evidência, mudança de hipótese e alvo incompatível.
+
+TESTES E VALIDAÇÃO
+------------------
+1. `godot --headless --path .. --script res://tests/test_runner.gd` — passou, com a mensagem `TODOS OS TESTES PASSARAM`. O ciclo completo, as telas existentes e o reparo correto foram exercitados.
+2. Foi executada uma verificação headless temporária fora do projeto para percorrer os 30 casos e as 13 ferramentas, experimentar alvos aceitos e rejeitados e comparar os códigos compartilhados de temperatura e POST — passou com `ALL 30 CASES, TOOLS, TARGETS, EVIDENCE AND SHARED OUTCOMES PASSED`.
+3. `git diff --check` — passou sem erros de whitespace.
+4. Uma inicialização do editor headless reconheceu as classes, mas o ambiente bloqueou a gravação de `.godot` e apresentou falhas ao abrir sockets locais. O teste headless executável passou; não foi feita validação visual manual do jogo nesta etapa.
+
+Os testes headless também registraram avisos de escrita de log/save em `user://`, porque o perfil de execução não permite gravar esses dados. Isso não interrompeu nem reprovou os testes.
+
+LIMITAÇÕES QUE PERMANECEM
+-------------------------
+- As evidências continuam sendo selecionadas por uma regra interna ligada à falha real. O jogador vê observações, mas ainda não existe motor geral que calcule quais falhas são apoiadas ou contraditas por todo o conjunto de evidências.
+- Os códigos compartilhados são uma primeira camada de ambiguidade, não um sistema completo de componentes, sintomas, sequências e pré-requisitos por defeito.
+- Um resultado em alvo incompatível continua neutro e é registrado como observação, conforme o comportamento anterior.
+- As ferramentas só podem ser usadas uma vez por escopo de checagem, conforme `checados`; ainda não há repetição controlada por mudança de condição.
+- O identificador do atendimento é local à sessão/dia e não constitui um histórico persistente de evidências depois que o caso termina.
+- Não houve alteração ou criação de casos para representar literalmente todos os cenários conceituais (refrigeração, vídeo/memória e lentidão/armazenamento/software).
+
+PRÓXIMOS PASSOS RECOMENDADOS
+----------------------------
+1. Continuar usando `evidencia_id` como vocabulário de observações observáveis compartilhadas, com textos revisados para clareza e coerência por ferramenta.
+2. Acrescentar, quando necessário, categorias simples como `apoia`, `contradiz` e `nao_distingue` em dados separados da falha secreta. Mostrar explicações humanas no caderno, sem calcular uma resposta automática.
+3. Adicionar pré-condições específicas somente para sequências que melhorem decisões (por exemplo, um segundo teste após um primeiro resultado), mantendo tempo e ferramentas como custos transparentes.
+4. Ampliar testes de dados para garantir que todo código referenciado existe e que os casos mantenham pistas acessíveis por ferramentas disponíveis.
+5. Manter casos predefinidos como referência estável antes de considerar geração procedural ou múltiplas falhas, fora do escopo desta mudança.
+
+FIM DO RELATÓRIO

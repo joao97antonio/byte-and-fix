@@ -35,7 +35,8 @@ func _rodar() -> void:
 	root.add_child(main)
 	await process_frame
 	_assert(UIManager.current_screen != null, "Tela inicial não carregou")
-	_assert(DataDB.cases.size() >= 20, "Casos insuficientes")
+	_assert(DataDB.cases.size() == 30, "A coleção de 30 casos existentes mudou")
+	_assert(DataDB.tools.size() == 13, "A coleção de ferramentas existentes mudou")
 	_assert(DataDB.faults.size() >= 11, "Falhas insuficientes")
 	_assert(GameManager.phase == GameManager.PHASE_MENU, "Fase inicial deveria ser MENU")
 
@@ -64,8 +65,20 @@ func _rodar() -> void:
 		# Teste de POST e abertura do gabinete
 		var r_post: Dictionary = DiagnosticSystem.aplicar("power_on", "psu")
 		_assert(bool(r_post["ok"]), "Teste POST falhou: " + String(r_post["msg"]))
+		if bool(r_post["ok"]):
+			var evidencia: Dictionary = r_post["entradas"][0]
+			_assert(String(evidencia.get("ferramenta_id", "")) == "power_on", "Evidência não identifica ferramenta")
+			_assert(String(evidencia.get("atendimento_id", "")) != "", "Evidência não identifica atendimento")
+			_assert(int(evidencia.get("ordem", 0)) == 1, "Ordem da evidência incorreta")
+			_assert(String(evidencia.get("texto", "")) != falha_id, "Teste revelou o ID da falha")
 		var r_open: Dictionary = DiagnosticSystem.aplicar("screwdriver", "mobo")
 		_assert(bool(r_open["ok"]) and DiagnosticSystem.aberto, "Gabinete não abriu")
+		if i == 0:
+			var alternativa := "ram_defect" if falha_id != "ram_defect" else "psu_failure"
+			DiagnosticSystem.definir_hipotese(alternativa)
+			DiagnosticSystem.definir_hipotese(falha_id)
+			_assert(DiagnosticSystem.hipotese == falha_id, "Hipótese não pôde ser alterada")
+			DiagnosticSystem.definir_hipotese(alternativa)
 		total_diag += 2
 
 		# Ferramenta específica da falha (compra se necessário e reputação permitir)
@@ -145,6 +158,17 @@ func _rodar() -> void:
 	_assert(aval_erro["reputacao"] < 0 and not aval_erro["satisfeito"], "Reparo errado não penalizou")
 	var aval_ok: Dictionary = ProgressionManager.avaliar_atendimento(caso_test, "replace_psu", "standard", 100.0, true, 1, false)
 	_assert(aval_ok["satisfeito"] and aval_ok["reputacao"] > 0, "Atendimento correto não recompensou")
+	# Resultado de alvo inválido registra uma evidência observada sem expor o defeito.
+	GameManager.state["tools"].append("multimeter")
+	GameManager.minutes_left = 100
+	DiagnosticSystem.iniciar_caso(DataDB.cases[0])
+	DiagnosticSystem.aberto = true
+	var leitura_invalida: Dictionary = DiagnosticSystem.aplicar("multimeter", "storage")
+	_assert(bool(leitura_invalida["ok"]), "Teste em alvo inválido não foi registrado")
+	if bool(leitura_invalida["ok"]):
+		var evidencia_invalida: Dictionary = leitura_invalida["entradas"][0]
+		_assert(String(evidencia_invalida["texto"]).begins_with("Sem leitura anormal"), "Alvo inválido não recebeu resultado neutro")
+		_assert(String(evidencia_invalida["atendimento_id"]) != "", "Evidência de alvo inválido perdeu o atendimento")
 
 	# Testa continuar jogo e encerramento por falência
 	GameManager.continuar_jogo()

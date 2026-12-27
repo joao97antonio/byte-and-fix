@@ -34,7 +34,7 @@
     "reparos": ["reseat_ram"],
     "descricao": "O módulo não faz contato pleno com o slot devido a oxidação e encaixe incompleto.",
     "pistas": {
-      "power_on": "As ventoinhas giram continuamente, mas a tela fica preta e não se ouve nenhum bipe.",
+      "power_on": {"evidencia_id": "boot_sem_imagem", "texto": "As ventoinhas giram, mas não há imagem; o POST não conclui de forma consistente."},
       "inspection": "Gabinete fechado sem danos; o botão de energia responde normalmente.",
       "flashlight": "Um dos módulos de RAM está levemente desnivelado e apresenta oxidação esbranquiçada nos contatos.",
       "screwdriver": "Ao pressionar o módulo do slot B2 ouve-se um clique e ele assenta cerca de 2 mm mais fundo.",
@@ -57,7 +57,7 @@
     "reparos": ["replace_ram"],
     "descricao": "Um chip de memória apresenta erros permanentes de endereçamento.",
     "pistas": {
-      "power_on": "A tela pisca e o sistema reinicia sozinho de forma aleatória, às vezes antes do logotipo.",
+      "power_on": {"evidencia_id": "boot_sem_imagem", "texto": "As ventoinhas giram, mas não há imagem; o POST não conclui de forma consistente."},
       "inspection": "Gabinete íntegro; nenhum sinal de impacto ou poeira excessiva.",
       "flashlight": "Os módulos estão perfeitamente alinhados, sem oxidação ou marcas físicas.",
       "screwdriver": "As travas dos slots estão firmes e os módulos totalmente assentados.",
@@ -87,7 +87,7 @@
       "diag_usb": "O Live USB inicia sem problemas, mas nenhum disco aparece na lista de dispositivos conectados.",
       "sata_adapter": "Conectando o disco isoladamente por USB, ele é reconhecido e todos os arquivos são lidos normalmente.",
       "psu_tester": "Todas as linhas da fonte passam no teste de carga dentro da especificação.",
-      "post_speaker": "Um bipe curto ao fim do POST: o hardware principal passou, falta dispositivo de boot.",
+      "post_speaker": {"evidencia_id": "post_basico_ok", "texto": "Um bipe curto: o POST terminou sem apontar falha crítica. A investigação continua depois da inicialização."},
       "thermal_monitor": "Temperaturas normais; CPU e GPU não apresentam aquecimento anormal."
     },
     "dica_visual": "Veja se todos os cabos estão realmente travados nos conectores, não apenas encostados."
@@ -109,7 +109,7 @@
       "screwdriver": "Conector firme, sem folga. Um estalo metálico intermitente é ouvido quando o disco tenta girar.",
       "diag_usb": "Relatório SMART: 47 setores realocados e 12 setores pendentes. Leitura lenta com erros de E/S.",
       "sata_adapter": "Testado isoladamente via USB, o disco é detectado mas falha ao ler diversos blocos.",
-      "post_speaker": "Um bipe curto: POST concluído, a falha ocorre ao tentar carregar o sistema.",
+      "post_speaker": {"evidencia_id": "post_basico_ok", "texto": "Um bipe curto: o POST terminou sem apontar falha crítica. A investigação continua depois da inicialização."},
       "thermal_monitor": "Temperaturas de CPU e GPU dentro do normal; nenhum componente entra em throttling."
     },
     "dica_visual": "Um disco em agonia pode não ter nada de errado com os cabos: confira o SMART."
@@ -129,7 +129,7 @@
       "inspection": "As saídas de ar e o filtro do gabinete estão obstruídos por poeira e fiapos.",
       "flashlight": "O dissipador da CPU está coberto por uma camada espessa de poeira; as aletas quase não deixam passar ar.",
       "screwdriver": "O dissipador está bem fixado, mas muito quente mesmo poucos minutos após ligar; a pasta antiga está rachada.",
-      "thermal_monitor": "CPU a 94 °C em repouso e 104 °C sob carga, com thermal throttling; cooler em rotação máxima.",
+      "thermal_monitor": {"evidencia_id": "temperatura_alta", "texto": "A temperatura sobe rapidamente e a máquina se protege desligando. Ainda é preciso localizar a causa."},
       "multimeter": "A linha de 12V que alimenta o cooler mede 12,1V: alimentação correta.",
       "post_speaker": "POST concluído sem bipes de erro; a falha acontece depois de aquecer.",
       "diag_usb": "Live USB funciona até a máquina desligar por temperatura; SMART e memória sem erros."
@@ -151,7 +151,7 @@
       "inspection": "As grades do gabinete estão limpas, mas não se sente nenhum fluxo de ar pela saída traseira.",
       "flashlight": "Uma das pás da ventoinha da CPU está quebrada e o rolamento apresenta folga visível.",
       "screwdriver": "As pás não giram nem quando movidas à mão: há travamento mecânico no eixo.",
-      "thermal_monitor": "CPU sobe de 50 °C para 98 °C em 90 segundos; o sensor de rotação da ventoinha principal marca 0 RPM.",
+      "thermal_monitor": {"evidencia_id": "temperatura_alta", "texto": "A temperatura sobe rapidamente e a máquina se protege desligando. Ainda é preciso localizar a causa."},
       "multimeter": "Chegam 12,2V ao conector da ventoinha, mas sem consumo de corrente: o motor não gira.",
       "post_speaker": "Um bipe curto e silêncio: inicialização sem erro de hardware, desligamento por proteção.",
       "diag_usb": "O Live USB carrega, mas a máquina desliga por temperatura antes de concluir os testes."
@@ -200,7 +200,7 @@
       "thermal_monitor": "GPU a 72 °C sob carga, dentro do limite; clocks e rotação estáveis.",
       "diag_usb": "Os artefatos aparecem mesmo no Live USB, sem nenhum driver proprietário carregado.",
       "advanced_diag": "Teste de memória GDDR acusa erro persistente no banco B3 da GPU.",
-      "post_speaker": "Um bipe curto: a placa-mãe conclui o POST sem apontar erro.",
+      "post_speaker": {"evidencia_id": "post_basico_ok", "texto": "Um bipe curto: o POST terminou sem apontar falha crítica. A investigação continua depois da inicialização."},
       "multimeter": "As linhas PCIe e de alimentação da GPU estão dentro da faixa nominal."
     },
     "dica_visual": "Artefatos que sobrevivem a uma reinstalação apontam para o hardware gráfico."
@@ -222,7 +222,7 @@
       "screwdriver": "Cabo SATA firme e travado; sem folga no conector.",
       "diag_usb": "Disco reconhecido com SMART saudável (0 setores pendentes), mas a partição de boot apresenta arquivos corrompidos. Live USB funciona.",
       "sata_adapter": "O disco lê todos os blocos sem erro de hardware; os arquivos do sistema é que estão danificados.",
-      "post_speaker": "Um bipe curto: POST sem erro de hardware.",
+      "post_speaker": {"evidencia_id": "post_basico_ok", "texto": "Um bipe curto: o POST terminou sem apontar falha crítica. A investigação continua depois da inicialização."},
       "thermal_monitor": "Temperaturas normais e estáveis durante o teste.",
       "psu_tester": "Fonte aprovada em todas as tensões."
     },
@@ -246,7 +246,7 @@
       "diag_usb": "SMART e memória sem erros; os logs apontam falha ao carregar dois drivers gráficos após uma atualização recente.",
       "thermal_monitor": "CPU a 52 °C e GPU a 61 °C mesmo no instante do congelamento: sem throttling.",
       "advanced_diag": "Nenhuma anomalia elétrica ou de silício detectada; o comportamento é exclusivamente de software.",
-      "post_speaker": "Um bipe curto; POST concluído sem erros.",
+      "post_speaker": {"evidencia_id": "post_basico_ok", "texto": "Um bipe curto: o POST terminou sem apontar falha crítica. A investigação continua depois da inicialização."},
       "sata_adapter": "Disco lê sem falhas e os documentos do usuário estão intactos."
     },
     "dica_visual": "Se as temperaturas e o hardware estão bons e ainda congela, investigue os logs do sistema."

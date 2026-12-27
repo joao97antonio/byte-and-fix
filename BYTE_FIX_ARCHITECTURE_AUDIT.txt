@@ -1,0 +1,257 @@
+BYTE & FIX — AUDITORIA DE ARQUITETURA
+Casos de clientes, diagnóstico, falhas e reparos
+
+ESCOPO
+======
+Auditoria somente por leitura do projeto existente. Nenhum arquivo de código, cena ou JSON foi alterado para esta análise. Este TXT é o único arquivo novo solicitado.
+
+RESUMO EXECUTIVO
+================
+O jogo usa dados pré-escritos e seleção aleatória, não geração procedural de computadores ou defeitos. Há 30 modelos de caso, 8 perfis de cliente, 13 falhas, 13 ferramentas e 15 reparos.
+
+Cada modelo de caso contém um único campo `falha`. Ao iniciar o atendimento, CustomerManager escolhe um modelo elegível, copia seus dados e sorteia alguns detalhes de apresentação, como nome, frase de entrada e seed do retrato. A ferramenta consultada busca uma frase fixa em `faults.json` para a falha escondida daquele caso. O resultado não é inferido a partir do conjunto de evidências: o código já conhece a falha real e faz uma consulta direta.
+
+RepairSystem valida ferramenta, peça e tempo e, depois, considera correto qualquer reparo cujo ID apareça no array `reparos` da falha real. A lista pode conter mais de uma alternativa legítima, como reconectar ou substituir um cabo. O sistema atual não acompanha falhas simultâneas nem reparos parciais.
+
+O conteúdo de diagnóstico é variado e tem textos próprios por ferramenta e falha, mas não há confiança, contradição, hipótese calculada ou estado inconclusivo formal. Além disso, algumas marcas visuais vêm diretamente da falha escondida e são desenhadas quando o gabinete abre.
+
+1. GERAÇÃO E DISTRIBUIÇÃO DOS CASOS
+===================================
+
+O que existe
+------------
+`data/cases.json` é uma lista de 30 modelos completos e predefinidos. Cada item contém, entre outros campos, `id`, `dificuldade`, `cliente`, `falha`, configuração de `maquina`, `sintoma`, `info_extra`, `pagamento_base`, `orcamento` e `nota`. A configuração da máquina, o sintoma, a informação adicional e a falha não são montados aleatoriamente durante a partida: já vêm escritos no JSON.
+
+`data/customers.json` tem 8 perfis identificados por chave, como `leigo`, `estudante`, `gamer` e `tecnico`. Cada perfil guarda título, opções de nome e fala, paleta de retrato, descrição e parâmetros econômicos e de comportamento.
+
+O código em `scripts/autoload/customer_manager.gd` faz a seleção:
+- `preparar_dia()` filtra os modelos cujo campo `dificuldade` não passa de `ProgressionManager.max_difficulty()`; prefere IDs ainda não presentes em `GameManager.state.seen_cases`; e embaralha a lista elegível.
+- `_embaralhar()` implementa embaralhamento Fisher–Yates usando `randi()`.
+- `proximo_caso()` retira um modelo do baralho, faz uma cópia profunda e acrescenta nome escolhido do perfil, título, seed do retrato, frase de entrada e `info_revelada = false`.
+- Quando todos os modelos elegíveis já foram vistos, o próximo baralho volta a usar os candidatos elegíveis, permitindo repetição.
+- `_escolher()` seleciona aleatoriamente uma frase de uma lista.
+
+`GameManager._ready()` chama `randomize()`. Portanto, o baralho, o nome, a frase e o retrato variam entre partidas. A seleção da falha, porém, é a falha fixa do modelo sorteado, não um sorteio independente de falha.
+
+`GameManager.iniciar_dia()` pede que CustomerManager prepare o baralho. `GameManager.proximo_cliente()` recebe o caso, chama `DiagnosticSystem.iniciar_caso()` e `RepairSystem.iniciar_caso()` e muda a subfase para o balcão. `CustomerPanel._atualizar()` apresenta máquina e sintoma. `GameManager.fazer_pergunta()` revela uma única informação adicional estática do caso, se ainda não foi revelada, cobrando 10 minutos.
+
+Dificuldade
+-----------
+Há 10 modelos de dificuldade 1, 12 de dificuldade 2 e 8 de dificuldade 3. `ProgressionManager.max_difficulty()` libera nível 2 com reputação de 8 ou a partir do terceiro dia; libera nível 3 com reputação de 30 ou reputação de 22 junto da melhoria de site. Essa regra limita os modelos candidatos; não transforma ou cria casos.
+
+Os perfis de cliente guardam `reputacao_min`, mas `CustomerManager.preparar_dia()` não filtra clientes por esse campo. A elegibilidade atual é feita pela dificuldade do modelo de caso. Orçamento, paciência e sensibilidade a preço têm uso em outros sistemas, descritos adiante.
+
+Falhas simultâneas
+------------------
+Não há suporte a múltiplas falhas no mesmo caso. `cases.json` usa um único valor textual em `falha`; `DiagnosticSystem.caso` guarda esse dicionário; `falha_atual()` retorna uma única entrada de `DataDB.faults`. Um computador pode conter vários componentes na configuração, mas isso não equivale a vários defeitos ativos. O array `reparos` de uma falha representa reparos alternativos aceitos, não uma lista de defeitos.
+
+2. DIAGNÓSTICO E EVIDÊNCIAS
+===========================
+
+Como uma ferramenta produz um resultado
+---------------------------------------
+`data/tools.json` define nome, categoria, custo de tempo, preço, se a ferramenta é `global`, alvo, alvos válidos, requisito de reputação, descrição, dica e ícone. Há 13 ferramentas; as quatro ferramentas com preço zero são oferecidas no início pelo inventário. A ferramenta pode exigir o gabinete aberto, salvo inspeção, POST e chave Philips.
+
+`DiagnosticSystem.iniciar_caso()` recebe o modelo ativo e limpa achados, ferramentas já verificadas, estado de abertura e hipótese. `aplicar(tool_id, componente)` então:
+1. confere se existe caso e se a ferramenta foi comprada;
+2. bloqueia repetição da mesma verificação — ferramenta global é marcada uma vez; ferramenta não global é marcada por componente;
+3. exige gabinete aberto para certas ferramentas;
+4. cobra o tempo definido em `tools.json`;
+5. marca o gabinete como aberto ao usar a chave Philips;
+6. chama `_obter_pista()` e registra o texto em `achados`, emitindo `finding_added` para a interface.
+
+`_obter_pista()` consulta `falha_atual().pistas[tool_id]`. Logo, uma leitura válida é escolhida pelo ID da falha escondida e pelo ID da ferramenta. A seleção do componente só muda a resposta quando a ferramenta não global foi aplicada a um componente fora de `alvos_validos`: nesse caso o sistema retorna uma mensagem genérica de nenhuma leitura anormal. Para uma ferramenta global, o texto não varia com o componente clicado. Se a falha não tiver uma chave para a ferramenta, há outra mensagem genérica.
+
+A maior parte das entradas de falha tem de 8 a 10 pistas fixas, indexadas por ferramenta. No conjunto auditado não há frases exatamente duplicadas para uma mesma ferramenta entre falhas; ainda assim, algumas leituras podem ser semanticamente parecidas. Um alvo incompatível gera a mesma mensagem genérica independentemente da falha verdadeira.
+
+O resultado é determinístico para o caso, ferramenta e validade do alvo: não há rolagem de valores, probabilidade de falso positivo, precisão do instrumento ou leitura calculada dos campos da máquina. Os campos da máquina são apresentados ao jogador, mas não entram no cálculo de `_obter_pista()`.
+
+Há situações que funcionam como resultado pouco informativo — por exemplo, ferramenta aplicada fora do alvo permitido —, mas não existe uma categoria formal de “inconclusivo”. O texto genérico ainda é registrado e, na aplicação que passou pelos bloqueios, consome tempo. Não há pontuação de confiança nem mecanismo que compare um conjunto de leituras para eliminar hipóteses.
+
+Sintomas parecidos e pistas visuais
+----------------------------------
+Os textos de cliente podem apontar para mais de uma causa. Exemplos dos dados:
+- C02 (`ram_loose`) e C06 (`loose_cable`) falam de tela sem imagem; em C02 há “sem sinal”, enquanto C06 destaca ventoinha funcionando.
+- C04 (`cpu_overheat`), C10 (`psu_failure`) e C14 (`fan_failure`) descrevem desligamento ou instabilidade sob uso, embora em contextos diferentes.
+- C15 (`driver_conflict`) e C25 (`gpu_failure`) descrevem sintomas gráficos, com tela piscando ou artefatos/congelamento.
+
+Esses casos oferecem ambiguidade narrativa, mas o jogo não modela uma inferência explícita a partir dessa ambiguidade.
+
+Há também evidência visual baseada diretamente na falha real. `DiagnosticSystem.marca_visual()` lê `marca_visual` da falha ativa. `BenchPanel.PCView._draw()` passa esse valor a `PixelArt.draw_pc()`. Quando o gabinete está aberto, `draw_pc()` desenha marcas como poeira, RAM torta, cabo solto, capacitores, ventoinha quebrada ou solda fria. Algumas falhas usam `nenhuma`. Isso funciona como pista visual, mas não é uma observação adicionada ao registro de evidências por uma ferramenta. A melhoria de luminária também pode acrescentar `dica_visual` após inspeção ou lanterna.
+
+Hipótese do jogador
+-------------------
+`NotebookPanel._registrar_hipotese()` chama `DiagnosticSystem.definir_hipotese()`. Esse método só armazena a string escolhida. Na conclusão, `GameManager.definir_resultado_e_avancar()` compara a hipótese ao único campo `current_case.falha` e aplica bônus de reputação +2 se correta ou -1 se incorreta. A hipótese não restringe ferramentas, não seleciona reparo e não altera o resultado técnico do reparo.
+
+3. FALHAS, REPAROS E RESULTADO
+==============================
+
+Representação
+-------------
+`data/faults.json` tem 13 falhas, indexadas por ID. Cada uma contém nome longo e curto, categoria, dificuldade, alvo principal, pagamento-base, marcador visual, descrição, mapa `pistas` por ferramenta, dica visual e lista `reparos` aceitos. A falha é a fonte da verdade para o atendimento ativo.
+
+`data/repairs.json` contém 15 opções. Cada reparo lista ferramentas necessárias, peça (quando aplicável), obrigatoriedade de peça, tempo, descrição e mão de obra. Treze falhas têm uma opção de reparo cada; `loose_cable` aceita dois IDs: reconectar cabos ou substituir cabo.
+
+Validação e execução
+--------------------
+`RepairSystem.requisitos()` confere se o reparo existe, se as ferramentas exigidas estão no inventário e se há peça de qualidade selecionada em estoque quando necessário. `executar()` chama essa validação primeiro. Se ela falhar, o reparo nem começa.
+
+Com requisitos atendidos, `executar()` cobra o tempo, consome a peça e soma seu custo ao dia. Depois incrementa `tentativas_no_caso` e considera o reparo correto quando seu ID pertence ao array `reparos` de `DiagnosticSystem.falha_atual()`. Se correto, marca `GameManager.caso_resolvido`; se incorreto, retorna sucesso operacional (`ok = true`) com `correto = false` e informa que o defeito persiste. Portanto, uma tentativa errada pode custar tempo e peça mesmo sem resolver o caso.
+
+Em `Workshop._ao_solicitar_reparo()`, um reparo correto abre a cobrança; um incorreto oferece a possibilidade de encerrar ou cancelar e tentar outra solução. Se o jogador encerra, `ProgressionManager.avaliar_atendimento()` aplica resultado insatisfeito, reputação negativa e reclamação; pode haver taxa de diagnóstico conforme tentativas e paciência. Se cancelar, pode tentar outro reparo, mantendo o tempo/peça já consumidos pela primeira tentativa.
+
+Não há reparo parcial de vários defeitos, estado por defeito, nem condição “caso concluído quando todos os defeitos foram resolvidos”. A validação de correção continua sendo uma comparação de IDs contra a única falha ativa.
+
+4. ARQUITETURA DE DADOS E CÓDIGO
+================================
+
+Arquivos JSON inspecionados
+---------------------------
+- `data/cases.json` — 30 modelos de caso em array; liga um perfil de cliente e uma falha a máquina, sintoma, pergunta adicional e dados econômicos.
+- `data/customers.json` — 8 perfis. `orcamento` ajusta o orçamento do caso; `paciencia` e `sensibilidade_preco` entram na avaliação; listas de falas são usadas para apresentação e resultado.
+- `data/faults.json` — 13 definições de falha, pistas por ferramenta e IDs de reparos aceitos.
+- `data/tools.json` — 13 ferramentas, alvo e escopo, tempo, preço, reputação mínima e textos de ajuda.
+- `data/repairs.json` — 15 reparos, pré-requisitos de ferramenta/peça e custo de trabalho/tempo.
+
+`DataDB` e dependências
+-----------------------
+`scripts/autoload/data_db.gd` lê os JSON em `_ready()` por `_load_dict()` e `_load_array()`, e mantém os dados em dicionários/array compartilhados. `_validar()` confere referências essenciais: caso → cliente/falha; falha → IDs de reparo/ferramenta de pista; reparo → ferramenta/peça. Não implementa um validador de esquema completo: não confere, por exemplo, duplicidade de ID de caso, tipos e faixas de todos os campos, cobertura desejada de pistas, alvos válidos de ferramenta ou se cada falha tem ao menos um reparo.
+
+`DataDB.ferramentas_basicas()` identifica ferramentas gratuitas pelo preço; `ferramentas_compraveis()` ordena as pagas; `casos_por_dificuldade()` filtra exatamente um nível. O filtro efetivamente usado no dia está em `CustomerManager.preparar_dia()` e aceita dificuldade até o máximo liberado.
+
+Funções e arquivos responsáveis
+-------------------------------
+- `scripts/autoload/customer_manager.gd`: `preparar_dia()`, `proximo_caso()`, `_escolher()` e `_embaralhar()` selecionam modelo e variações aleatórias de apresentação. `dados_cliente()` fornece o perfil.
+- `scripts/autoload/game_manager.gd`: `_ready()` inicializa aleatoriedade; `iniciar_dia()` e `proximo_cliente()` movem os casos pelo ciclo; `levar_a_bancada()` muda a subfase; `fazer_pergunta()` revela informação; `definir_resultado_e_avancar()` conclui a avaliação e avança.
+- `scripts/autoload/diagnostic_system.gd`: `iniciar_caso()`, `falha_atual()`, `aplicar()`, `_obter_pista()`, `definir_hipotese()` e `resumo_laudo()` guardam e apresentam os achados do caso.
+- `scripts/autoload/repair_system.gd`: `iniciar_caso()`, `requisitos()`, `executar()` e `pode_resgatar_dados()` controlam pré-requisitos, consumo e correção técnica.
+- `scripts/autoload/data_db.gd`: carregamento, índices em memória, nomes de componentes e validação de referências.
+- `scripts/autoload/progression_manager.gd`: `max_difficulty()` controla a dificuldade elegível; `avaliar_atendimento()` calcula reputação, satisfação e reclamações.
+- `scripts/autoload/economy_manager.gd`: `orcamento_cliente()` usa orçamento do perfil; `valor_referencia()` calcula preço a partir da falha, reparo e peça.
+- `scripts/ui/customer_panel.gd`: `_atualizar()` mostra a ordem/sintoma; `_ao_perguntar()` chama `GameManager.fazer_pergunta()`.
+- `scripts/ui/bench_panel.gd`: `_ao_clicar_pc()` chama `DiagnosticSystem.aplicar()`; `_montar_prateleira()` monta a seleção de ferramentas.
+- `scripts/ui/notebook_panel.gd`: `_atualizar()` desenha achados; `_registrar_hipotese()` salva hipótese; `_montar_reparos()` monta opções da lista geral de reparos.
+- `scripts/visuals/pixel_art.gd`: `draw_pc()` desenha o interior e marcas visuais em função do marcador da falha ativa.
+
+5. FLUXO ATUAL
+==============
+
++------------------------------+
+| GameManager.iniciar_dia()    |
++---------------+--------------+
+                |
+                v
++------------------------------+     +-----------------------------+
+| CustomerManager.preparar_dia |---->| filtra dificuldade, prioriza|
+| e embaralha modelos elegíveis|     | casos ainda não vistos      |
++---------------+--------------+     +-----------------------------+
+                |
+                v
++------------------------------+
+| proximo_caso(): copia modelo,|
+| sorteia nome/frase/retrato   |
++---------------+--------------+
+                |
+                v
++------------------------------+
+| GameManager.proximo_cliente  |
+| inicia Diagnóstico e Reparo  |
++---------------+--------------+
+                |
+                v
++------------------------------+
+| Cliente relata sintoma; pode |
+| responder uma pergunta (+10m)|
++---------------+--------------+
+                |
+                v
++------------------------------+
+| Jogador escolhe ferramenta e |
+| componente na BenchPanel     |
++---------------+--------------+
+                |
+                v
++------------------------------+
+| DiagnosticSystem valida      |
+| ferramenta/alvo/tempo         |
++---------------+--------------+
+                |
+                v
++------------------------------+
+| lê faults[caso.falha].pistas  |
+| [tool_id] e registra o texto |
++---------------+--------------+
+                |
+                v
++------------------------------+
+| jogador pode registrar uma   |
+| hipótese; ela não valida o   |
+| reparo                       |
++---------------+--------------+
+                |
+                v
++------------------------------+
+| RepairSystem valida insumos e|
+| compara ID do reparo à lista |
+| faults[caso.falha].reparos   |
++----------+-------------------+
+           | correto                         | incorreto
+           v                                 v
++-------------------+           +-------------------------------+
+| checkout do reparo|           | persistência; encerra com     |
+| e resultado       |           | penalidade, ou cancela e tenta|
++---------+---------+           | outro (tempo/peça consumidos) |
+          +---------------------+---------------+
+                              |
+                              v
+                +-----------------------------+
+                | ProgressionManager avalia   |
+                | preço/satisfação/reputação  |
+                +-----------------------------+
+
+6. MELHORIAS PROPOSTAS PARA FUTURO
+==================================
+
+Estas são recomendações de arquitetura; não fazem parte da funcionalidade auditada e não foram implementadas nesta auditoria.
+
+A. Falhas simultâneas
+---------------------
+Evoluir o caso de um `falha` singular para uma lista versionada de instâncias, por exemplo `falhas_ativas: [{id, severidade, estado}]`. Manter cada instância com identidade própria permite distinguir duas falhas do mesmo tipo, se isso vier a ser necessário. Reparos devem declarar quais IDs/tipos resolvem. Após um reparo correto, marcar apenas as falhas cobertas e manter o caso aberto enquanto restar uma falha obrigatória. Migrar de forma coordenada `CustomerManager`, `DiagnosticSystem`, `RepairSystem`, `GameManager`, `EconomyManager`, `ProgressionManager` e os dados; não trocar apenas o JSON, pois hoje todos consultam o campo singular.
+
+B. Evidência explícita e diagnóstico baseado nela
+------------------------------------------------
+Separar a verdade interna do jogo (falhas reais) das evidências que o jogador pode observar. Em vez de só guardar frases, cada exame deveria produzir um registro estruturado, como ferramenta, componente, resultado, valor/unidade, hora, confiabilidade, pré-requisitos e ID da evidência. A interface poderia renderizar o texto atual a partir desse registro.
+
+Depois, uma camada de diagnóstico compararia as evidências observadas às regras das falhas candidatas. Evidência pode apoiar, contradizer ou não distinguir uma hipótese. O jogador veria candidatos e razões, sem o código entregar diretamente `falha_atual().pistas[tool_id]` como resposta pronta. A hipótese poderia ser confirmada contra o conjunto real no final, sem precisar revelar esse estado durante a partida. Adicionar confiança/inconclusão como estado explícito, não como texto genérico de alvo errado.
+
+C. Sequências de diagnóstico mais complexas
+-------------------------------------------
+Modelar pré-requisitos por ferramenta e falha: abrir gabinete, conferir POST, medir alimentação antes/depois da carga, testar módulo fora do slot, confirmar log de software. Representar condições e saídas com dados tipados, além de custo de tempo. Repetir um teste só deveria ser permitido quando mudar contexto/condição relevante, em vez de usar apenas uma marca por ferramenta ou ferramenta+componente.
+
+D. Casos procedurais controlados
+--------------------------------
+Criar um gerador separado que monte casos a partir de componentes compatíveis, uma ou mais falhas permitidas, contexto do cliente e evidências. Usar combinações validadas e tabelas de compatibilidade para não sortear máquina, sintoma e defeito incoerentes. Um seed salvo por caso torna geração e reprodução de bugs determinísticas. O gerador deve produzir ID, origem, seed e versão de regras para salvar/reabrir casos.
+
+E. Dificuldade progressiva
+--------------------------
+A regra atual libera níveis de modelos prontos; ela não aumenta a complexidade da investigação. Futuramente, a dificuldade pode controlar ambiguidade de sintomas, quantidade de evidências necessárias, ruído/limitação de testes, restrições de tempo, número de falhas e presença de falhas secundárias. Manter cada desafio testável por seed e assegurar que exista uma sequência de diagnóstico suficiente para resolvê-lo.
+
+F. Modelo híbrido
+-----------------
+Preservar os 30 casos escritos como cenários autorais. Adicionar variantes geradas a partir deles: trocar componentes compatíveis, perfil/nome, circunstância e evidência, mantendo a estrutura causal do caso. Cada caso pode declarar `origem: predefinido|procedural|variante`, o ID do cenário base e o seed. Assim, casos narrativos importantes continuam estáveis enquanto há mais combinações jogáveis.
+
+G. Validação e cobertura
+-----------------------
+Ampliar a validação de dados para verificar esquema e tipos, IDs únicos, chaves de ferramentas, alvo compatível, faixas de dificuldade, existência de reparo válido e cobertura de pistas. Incluir testes determinísticos para cada falha, ferramenta/alvo válido e inválido, resultado ambíguo, tentativa incorreta, reparo alternativo e (quando criado) resolução parcial/múltipla.
+
+ORDEM PRÁTICA SUGERIDA
+----------------------
+1. Documentar/versionar o esquema atual e adicionar validação automatizada sem mudar regras.
+2. Introduzir objetos de evidência e candidatos diagnósticos para casos de uma falha, preservando os casos existentes.
+3. Migrar a representação para lista de falhas e atualizar reparo/resultado para suportar conclusão parcial.
+4. Acrescentar condições de teste e progressão baseada em complexidade.
+5. Construir geração procedural com seed e compatibilidade; por fim, conectar variantes aos cenários predefinidos.
+
+Essa sequência mantém uma base de comparação funcional em cada etapa e separa mudanças de dados, regras e conteúdo.
+
+FIM DO RELATÓRIO
