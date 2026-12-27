@@ -7,29 +7,30 @@ import sys
 marker = "BYTEFIX_CENTERED_WEB_CANVAS"
 canvas_marker = "BYTEFIX_CANVAS_RESOLUTION"
 css = """
-/* BYTEFIX_CENTERED_WEB_CANVAS: keep the 1280x720 game framed in the viewport. */
+/* BYTEFIX_CENTERED_WEB_CANVAS: center and scale the fixed 16:9 game surface. */
 html, body {
   width: 100%;
   height: 100%;
-  min-height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
 }
 body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   background: #17191d;
+  touch-action: none;
 }
 #canvas {
-  width: min(100vw, 177.7778vh) !important;
-  height: min(100vh, 56.25vw) !important;
+  width: min(100vw, calc(100dvh * 16 / 9)) !important;
+  height: min(100dvh, calc(100vw * 9 / 16)) !important;
   aspect-ratio: 16 / 9;
-  flex: 0 0 auto;
   object-fit: contain;
-  position: absolute !important;
-  left: 50% !important;
-  top: 50% !important;
-  transform: translate(-50%, -50%) !important;
+  max-width: 100vw;
+  max-height: 100dvh;
+  display: block;
 }
 """
 
