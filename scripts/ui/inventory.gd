@@ -1,10 +1,16 @@
 extends Control
 ## Inventário: ferramentas, estoque de peças, melhorias e histórico.
 
+var _margin: MarginContainer
+var _columns: HBoxContainer
+var _stack: VBoxContainer
+var _tools_panel: Control
+var _stock_panel: Control
+
 func _ready() -> void:
 	var root := UIKit.vbox(0)
 	add_child(root)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIKit.full_rect(root)
 	root.add_child(HudBar.new())
 	var cab := UIKit.hbox(10)
 	cab.add_theme_constant_override("margin_left", 14)
@@ -23,18 +29,52 @@ func _ready() -> void:
 	margem.add_theme_constant_override("margin_right", 14)
 	margem.add_theme_constant_override("margin_top", 8)
 	margem.add_theme_constant_override("margin_bottom", 12)
+	margem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(margem)
+	_margin = margem
 	var colunas := UIKit.hbox(12)
 	colunas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margem.add_child(colunas)
+	_columns = colunas
+	_tools_panel = _coluna_ferramentas()
+	_stock_panel = _coluna_estoque()
+	colunas.add_child(_tools_panel)
+	colunas.add_child(_stock_panel)
+	_stack = UIKit.vbox(12)
+	_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	get_viewport().size_changed.connect(_organizar_layout)
+	_organizar_layout()
 
-	colunas.add_child(_coluna_ferramentas())
-	colunas.add_child(_coluna_estoque())
+func _exit_tree() -> void:
+	if get_viewport().size_changed.is_connected(_organizar_layout):
+		get_viewport().size_changed.disconnect(_organizar_layout)
+
+func _organizar_layout() -> void:
+	if _margin == null:
+		return
+	var compacto := get_viewport_rect().size.x < 1160.0
+	if compacto and _columns.get_parent() == _margin:
+		_columns.remove_child(_tools_panel)
+		_columns.remove_child(_stock_panel)
+		_stack.add_child(_tools_panel)
+		_stack.add_child(_stock_panel)
+		_margin.remove_child(_columns)
+		_margin.add_child(_stack)
+	elif not compacto and _stack.get_parent() == _margin:
+		_stack.remove_child(_tools_panel)
+		_stack.remove_child(_stock_panel)
+		_columns.add_child(_tools_panel)
+		_columns.add_child(_stock_panel)
+		_margin.remove_child(_stack)
+		_margin.add_child(_columns)
 
 func _coluna_ferramentas() -> Control:
 	var p := UIKit.panel(UIKit.PANEL_DARK, UIKit.BORDER, 12)
-	p.custom_minimum_size = Vector2(420, 0)
+	p.custom_minimum_size = Vector2(0, 0)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -72,6 +112,7 @@ func _coluna_ferramentas() -> Control:
 func _coluna_estoque() -> Control:
 	var p := UIKit.panel(UIKit.PANEL_DARK, UIKit.BORDER, 12)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL

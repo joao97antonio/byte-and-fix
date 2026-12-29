@@ -12,8 +12,9 @@ class PCView extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 	func pc_rect() -> Rect2:
-		var pw := minf(520.0, size.x - 24.0)
-		var ph := pw * 0.58
+		var pw := minf(900.0, size.x - 24.0)
+		var ph := minf(pw * 0.58, size.y - 28.0)
+		pw = ph / 0.58 if ph < pw * 0.58 else pw
 		return Rect2((size.x - pw) / 2.0, 14.0, pw, ph)
 
 	func _draw() -> void:

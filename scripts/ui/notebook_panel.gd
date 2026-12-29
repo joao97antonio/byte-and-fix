@@ -80,10 +80,14 @@ func _ready() -> void:
 	DiagnosticSystem.finding_added.connect(_on_finding)
 	DiagnosticSystem.case_started.connect(_on_caso)
 	InventoryManager.inventory_changed.connect(_on_inventory)
+	get_viewport().size_changed.connect(_ajustar_abas)
 	_mudar_tab("HIPOTESE")
 	_atualizar()
+	_ajustar_abas()
 
 func _exit_tree() -> void:
+	if get_viewport().size_changed.is_connected(_ajustar_abas):
+		get_viewport().size_changed.disconnect(_ajustar_abas)
 	_disconnect(GameManager.customer_changed, _on_caso)
 	_disconnect(GameManager.subphase_changed, _on_subphase)
 	_disconnect(DiagnosticSystem.finding_added, _on_finding)
@@ -93,6 +97,11 @@ func _exit_tree() -> void:
 func _disconnect(sgn: Signal, fn: Callable) -> void:
 	if sgn.is_connected(fn):
 		sgn.disconnect(fn)
+
+func _ajustar_abas() -> void:
+	var largura := 110.0 if get_viewport_rect().size.x < 1160.0 else 140.0
+	_btn_hip.custom_minimum_size.x = largura
+	_btn_rep.custom_minimum_size.x = largura
 
 func _mudar_tab(tab: String) -> void:
 	_tab_atual = tab

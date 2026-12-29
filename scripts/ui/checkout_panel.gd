@@ -16,15 +16,14 @@ func _ready() -> void:
 	var root := Control.new()
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.size = get_viewport().get_visible_rect().size
+	UIKit.full_rect(root)
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.72)
 	root.add_child(dim)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIKit.full_rect(dim)
 	var center := CenterContainer.new()
 	root.add_child(center)
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIKit.full_rect(center)
 	var caixa := UIKit.panel(UIKit.PANEL_DARK, UIKit.GREEN, 18)
 	caixa.custom_minimum_size = Vector2(490, 0)
 	center.add_child(caixa)

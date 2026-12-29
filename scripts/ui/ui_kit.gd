@@ -72,7 +72,7 @@ static func button(texto: String, estilo: String = BTN_NEUTRAL, tamanho: int = 1
 	b.add_theme_font_override("font", font(tamanho))
 	b.add_theme_font_size_override("font_size", tamanho)
 	b.custom_minimum_size = Vector2(min_w, 32.0)
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL
 	var normal := PANEL_LIGHT
 	var hover := Color("#4E4338")
 	var pressed := Color("#5C4B3A")
@@ -114,6 +114,16 @@ static func separator(altura: int = 2) -> ColorRect:
 	r.custom_minimum_size = Vector2(0, altura)
 	return r
 
+static func full_rect(control: Control) -> void:
+	control.anchor_left = 0.0
+	control.anchor_top = 0.0
+	control.anchor_right = 1.0
+	control.anchor_bottom = 1.0
+	control.offset_left = 0.0
+	control.offset_top = 0.0
+	control.offset_right = 0.0
+	control.offset_bottom = 0.0
+
 static func scroll(conteudo: Control, min_alt: float = 100.0) -> ScrollContainer:
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -123,7 +133,19 @@ static func scroll(conteudo: Control, min_alt: float = 100.0) -> ScrollContainer
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	conteudo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(conteudo)
+	sc.ready.connect(func(): _estilizar_scrollbar(sc), CONNECT_ONE_SHOT)
 	return sc
+
+static func _estilizar_scrollbar(sc: ScrollContainer) -> void:
+	var bar := sc.get_v_scroll_bar()
+	bar.custom_minimum_size.x = 8
+	var trilho := StyleBoxFlat.new()
+	trilho.bg_color = Color("#1B1916")
+	trilho.set_content_margin_all(0)
+	bar.add_theme_stylebox_override("scroll", trilho)
+	bar.add_theme_stylebox_override("grabber", box(BORDER_DIM, BORDER, 1, 0))
+	bar.add_theme_stylebox_override("grabber_highlight", box(AMBER, AMBER, 1, 0))
+	bar.add_theme_stylebox_override("grabber_pressed", box(GREEN, GREEN, 1, 0))
 
 static func vbox(sep: int = 8) -> VBoxContainer:
 	var v := VBoxContainer.new()
