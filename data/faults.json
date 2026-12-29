@@ -297,5 +297,140 @@
       "thermal_monitor": "Sem leitura consistente, pois a máquina liga e desliga de forma imprevisível."
     },
     "dica_visual": "Falhas que mudam quando você mexe no gabinete quase sempre são contato, não silício."
+  },
+  "power_button_fault": {
+    "nome": "Cabo do botão de energia com mau contato",
+    "nome_curto": "Botão de energia sem contato",
+    "categoria": "Conectividade",
+    "dificuldade": 1,
+    "alvo": "mobo",
+    "pagamento_base": 80,
+    "marca_visual": "nenhuma",
+    "reparos": ["reconnect_cables"],
+    "descricao": "O cabo do botão frontal está frouxo no header da placa-mãe.",
+    "pistas": {
+      "power_on": "Nada acontece ao pressionar o botão, mas a fonte mantém a linha de espera energizada.",
+      "inspection": "O botão frontal afunda torto e o gabinete foi aberto recentemente.",
+      "flashlight": "O conector POWER SW está deslocado um pino no header frontal.",
+      "screwdriver": "Ao reassentar o conector do painel frontal, o botão volta a acionar a máquina.",
+      "multimeter": "O contato do botão fecha normalmente; a falha está no encaixe do header."
+    },
+    "dica_visual": "Se a fonte tem standby e o botão não reage, confira o painel frontal antes de trocar a fonte."
+  },
+  "usb_port_damage": {
+    "nome": "Porta USB com solda trincada",
+    "nome_curto": "Porta USB danificada",
+    "categoria": "Periféricos",
+    "dificuldade": 3,
+    "alvo": "mobo",
+    "pagamento_base": 210,
+    "marca_visual": "nenhuma",
+    "reparos": ["repair_solder"],
+    "descricao": "Uma porta USB perdeu contato mecânico e elétrico na solda da placa.",
+    "pistas": {
+      "inspection": "A porta frontal está inclinada e se move quando o cabo é conectado.",
+      "flashlight": "Há uma fissura ao redor de dois pontos de solda do conector USB.",
+      "screwdriver": "O cabo interno está firme e outra porta funciona com o mesmo periférico.",
+      "multimeter": "A continuidade de dados interrompe ao pressionar o conector.",
+      "soldering": "A solda trincada é confirmada; a porta volta a funcionar após a refusão.",
+      "advanced_diag": "O controlador USB responde, mas a conexão mecânica da porta falha."
+    },
+    "dica_visual": "Periférico que funciona em outras portas raramente justifica troca da placa inteira."
+  },
+  "display_cable_fault": {
+    "nome": "Cabo de vídeo com mau contato",
+    "nome_curto": "Cabo de vídeo defeituoso",
+    "categoria": "Periféricos",
+    "dificuldade": 1,
+    "alvo": "gpu",
+    "pagamento_base": 75,
+    "marca_visual": "nenhuma",
+    "reparos": ["replace_cable"],
+    "descricao": "O cabo de vídeo tem conector gasto e perde sinal quando movimentado.",
+    "pistas": {
+      "power_on": "A máquina inicia normalmente, mas o monitor perde sinal quando o cabo é tocado.",
+      "inspection": "O conector apresenta folga e a capa do cabo está dobrada perto da ponta.",
+      "flashlight": "Um pino do conector está recuado e há marcas de oxidação.",
+      "screwdriver": "A placa de vídeo está firme no slot; a falha acompanha o cabo.",
+      "diag_usb": "O sistema e os drivers iniciam sem erro; apenas a saída física oscila."
+    },
+    "dica_visual": "Teste outro cabo antes de condenar a placa de vídeo."
+  },
+  "malware_infection": {
+    "nome": "Infecção de software malicioso",
+    "nome_curto": "Malware persistente",
+    "categoria": "Software",
+    "dificuldade": 2,
+    "alvo": "storage",
+    "pagamento_base": 150,
+    "marca_visual": "nenhuma",
+    "reparos": ["run_antivirus", "reinstall_os"],
+    "descricao": "Processos maliciosos e alterações persistentes comprometem o sistema operacional.",
+    "pistas": {
+      "power_on": "O sistema inicia, mas abre janelas desconhecidas e fica lento mesmo sem carga legítima.",
+      "inspection": "Nenhum dano físico ou poeira explica a lentidão.",
+      "diag_usb": "A varredura offline encontra executáveis persistentes e tarefas agendadas maliciosas.",
+      "sata_adapter": "O disco responde sem erros de leitura; os arquivos pessoais podem ser copiados.",
+      "thermal_monitor": "Temperaturas normais, apesar do uso elevado em segundo plano."
+    },
+    "dica_visual": "Disco saudável e processos estranhos pedem limpeza lógica, não troca de armazenamento."
+  },
+  "cmos_battery_failure": {
+    "nome": "Bateria CMOS esgotada",
+    "nome_curto": "Bateria da BIOS esgotada",
+    "categoria": "Configuração",
+    "dificuldade": 2,
+    "alvo": "mobo",
+    "pagamento_base": 90,
+    "marca_visual": "nenhuma",
+    "reparos": ["replace_cmos_battery", "reset_bios"],
+    "descricao": "A bateria sem carga faz o relógio e as configurações de boot voltarem ao padrão.",
+    "pistas": {
+      "power_on": "A máquina entra na BIOS a cada inicialização e informa data inválida.",
+      "inspection": "A bateria tipo moeda está antiga e apresenta sinais de oxidação no suporte.",
+      "flashlight": "O suporte da bateria está firme, mas a célula não mantém tensão.",
+      "screwdriver": "Após substituir a célula e limpar o CMOS, a ordem de boot pode ser configurada novamente.",
+      "multimeter": "A bateria mede 1,8 V, abaixo do necessário para manter o CMOS."
+    },
+    "dica_visual": "Perder hora e ordem de boot repetidamente aponta para a bateria, não para o SSD."
+  },
+  "thermal_sensor_failure": {
+    "nome": "Sensor térmico com leitura errada",
+    "nome_curto": "Sensor térmico defeituoso",
+    "categoria": "Térmico",
+    "dificuldade": 3,
+    "alvo": "cpu",
+    "pagamento_base": 180,
+    "marca_visual": "nenhuma",
+    "reparos": ["replace_fan"],
+    "descricao": "O sensor integrado ao conjunto do cooler informa temperatura impossível e força proteção térmica.",
+    "pistas": {
+      "power_on": "A ventoinha dispara no máximo e o sistema reduz a frequência mesmo frio.",
+      "inspection": "Dissipador limpo e bem preso; não há poeira bloqueando o fluxo de ar.",
+      "screwdriver": "O cabo do conjunto térmico está encaixado, mas o módulo do sensor não responde.",
+      "thermal_monitor": "A leitura salta de 35 °C para 125 °C sem mudança de carga.",
+      "multimeter": "A alimentação do conjunto está estável; o sensor não varia sua leitura ao aquecer.",
+      "advanced_diag": "O circuito de medição térmica falha, enquanto CPU e placa permanecem estáveis."
+    },
+    "dica_visual": "Temperatura impossível com dissipador frio pede sensor, não pasta térmica."
+  },
+  "network_adapter_fault": {
+    "nome": "Adaptador de rede com falha",
+    "nome_curto": "Rede onboard defeituosa",
+    "categoria": "Conectividade",
+    "dificuldade": 2,
+    "alvo": "mobo",
+    "pagamento_base": 135,
+    "marca_visual": "nenhuma",
+    "reparos": ["reinstall_drivers"],
+    "descricao": "O controlador de rede perde o link mesmo com cabo e roteador funcionando.",
+    "pistas": {
+      "power_on": "O sistema inicia normalmente, mas a porta de rede não acende nenhum LED.",
+      "inspection": "O cabo e o roteador funcionam em outro computador.",
+      "diag_usb": "Drivers estão corretos, mas o controlador desaparece e retorna nos logs do sistema.",
+      "multimeter": "A alimentação do controlador oscila fora da faixa durante a negociação de link.",
+      "advanced_diag": "O controlador onboard falha no teste, enquanto o restante da placa responde."
+    },
+    "dica_visual": "Antes de culpar a internet, compare cabo, roteador e o controlador local."
   }
 }

@@ -70,5 +70,14 @@
       "standard": {"nome": "Cabo com trava", "preco": 18, "fiabilidade": 0.96, "nota": "Conector firme e blindado."},
       "premium": {"nome": "Cabo trançado", "preco": 32, "fiabilidade": 0.99, "nota": "Ótimo acabamento e durabilidade."}
     }
+  },
+  "cmos_battery": {
+    "nome": "Bateria CMOS",
+    "icone": "battery",
+    "qualidades": {
+      "budget": {"nome": "CR2032 comum", "preco": 8, "fiabilidade": 0.88, "nota": "Célula econômica para recuperar data e configurações."},
+      "standard": {"nome": "CR2032 de marca", "preco": 15, "fiabilidade": 0.97, "nota": "Boa retenção de carga e vida útil previsível."},
+      "premium": {"nome": "CR2032 industrial", "preco": 28, "fiabilidade": 0.99, "nota": "Maior durabilidade para máquinas de uso contínuo."}
+    }
   }
 }

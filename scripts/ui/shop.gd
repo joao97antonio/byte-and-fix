@@ -4,11 +4,12 @@ extends Control
 var _conteudo: VBoxContainer
 var _abas: Dictionary = {}
 var _aba_atual: String = "FERRAMENTAS"
+var _grid: GridContainer
 
 func _ready() -> void:
 	var root := UIKit.vbox(0)
 	add_child(root)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIKit.full_rect(root)
 	root.add_child(HudBar.new())
 	var cab := UIKit.hbox(10)
 	cab.add_theme_constant_override("margin_left", 14)
@@ -18,9 +19,21 @@ func _ready() -> void:
 	var esp := Control.new()
 	esp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cab.add_child(esp)
-	var btn_voltar := UIKit.button("VOLTAR À OFICINA  ◀", UIKit.BTN_PRIMARY, 13)
-	btn_voltar.pressed.connect(func(): UIManager.play_sfx("click"); GameManager.voltar_da_loja())
-	cab.add_child(btn_voltar)
+	if GameManager.phase == GameManager.PHASE_PREP:
+		var prep := UIKit.vbox(3)
+		prep.add_child(UIKit.label("PREPARAÇÃO DO DIA %02d" % (int(GameManager.state.get("day", 1)) + 1), 15, UIKit.AMBER))
+		prep.add_child(UIKit.label("Saldo R$ %.0f  •  Reputação %.0f ★" % [EconomyManager.saldo(), ProgressionManager.reputacao()], 11, UIKit.GREEN))
+		cab.add_child(prep)
+		var esp_prep := Control.new()
+		esp_prep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cab.add_child(esp_prep)
+		var btn_abrir := UIKit.button("ABRIR OFICINA  ▶", UIKit.BTN_PRIMARY, 13, 180)
+		btn_abrir.pressed.connect(func(): UIManager.play_sfx("ok"); GameManager.proximo_dia())
+		cab.add_child(btn_abrir)
+	else:
+		var btn_voltar := UIKit.button("VOLTAR À OFICINA  ◀", UIKit.BTN_PRIMARY, 13)
+		btn_voltar.pressed.connect(func(): UIManager.play_sfx("click"); GameManager.voltar_da_loja())
+		cab.add_child(btn_voltar)
 
 	var barra := UIKit.hbox(8)
 	barra.add_theme_constant_override("margin_left", 14)
@@ -37,15 +50,19 @@ func _ready() -> void:
 	margem.add_theme_constant_override("margin_right", 14)
 	margem.add_theme_constant_override("margin_top", 8)
 	margem.add_theme_constant_override("margin_bottom", 12)
+	margem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(margem)
 	_conteudo = UIKit.vbox(8)
 	margem.add_child(UIKit.scroll(_conteudo, 200.0))
 	_mudar_aba("FERRAMENTAS")
+	get_viewport().size_changed.connect(_ao_redimensionar)
 	InventoryManager.inventory_changed.connect(_atualizar)
 	EconomyManager.money_changed.connect(_atualizar)
 
 func _exit_tree() -> void:
+	if get_viewport().size_changed.is_connected(_ao_redimensionar):
+		get_viewport().size_changed.disconnect(_ao_redimensionar)
 	if InventoryManager.inventory_changed.is_connected(_atualizar):
 		InventoryManager.inventory_changed.disconnect(_atualizar)
 	if EconomyManager.money_changed.is_connected(_atualizar):
@@ -59,7 +76,35 @@ func _mudar_aba(nome: String) -> void:
 		else:
 			_abas[k].remove_theme_stylebox_override("normal")
 	_atualizar()
+	if GameManager.phase == GameManager.PHASE_PREP:
+		return
 	UIManager.play_sfx("click")
+
+func _ao_redimensionar() -> void:
+	if _grid == null:
+		return
+	_grid.columns = _colunas_catalogo()
+	_atualizar()
+
+func _colunas_catalogo() -> int:
+	var largura := get_viewport_rect().size.x
+	if largura < 1160.0:
+		return 1
+	if largura < 1500.0:
+		return 2
+	if largura < 1800.0:
+		return 3
+	return 4
+
+func _nova_grade() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = _colunas_catalogo()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	_conteudo.add_child(grid)
+	_grid = grid
+	return grid
 
 func _atualizar(_arg: Variant = null) -> void:
 	if _conteudo == null:
@@ -87,12 +132,15 @@ func _card_titulo(icone: String, titulo: String, sub: String) -> HBoxContainer:
 
 func _montar_ferramentas() -> void:
 	_conteudo.add_child(UIKit.label("Equipamentos que revelam pistas diferentes. Compre conforme sua reputação e caixa crescerem.", 12, UIKit.MUTED, true))
+	var grid := _nova_grade()
 	for tid in DataDB.ferramentas_compraveis():
 		var d: Dictionary = DataDB.tools[tid]
 		var preco := float(d["preco"])
 		var rep_min := float(d.get("reputacao_min", 0))
 		var owns := InventoryManager.has_tool(tid)
 		var card := UIKit.panel(UIKit.PANEL_MID if owns else UIKit.PANEL_DARK, UIKit.GREEN if owns else UIKit.BORDER, 10)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size.x = 380
 		var v := UIKit.vbox(6)
 		card.add_child(v)
 		v.add_child(_card_titulo(String(d.get("icone", "mobo")), String(d["nome"]), "%s  •  %d min por uso  •  Alvo: %s" % [
@@ -119,13 +167,16 @@ func _montar_ferramentas() -> void:
 			_atualizar()
 		)
 		linha.add_child(btn)
-		_conteudo.add_child(card)
+		grid.add_child(card)
 
 func _montar_pecas() -> void:
 	_conteudo.add_child(UIKit.label("Estoque consumível para reparos. Peças melhores aumentam a satisfação e reduzem devoluções.", 12, UIKit.MUTED, true))
+	var grid := _nova_grade()
 	for pid: String in DataDB.parts:
 		var p: Dictionary = DataDB.parts[pid]
 		var card := UIKit.panel(UIKit.PANEL_DARK, UIKit.BORDER, 10)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size.x = 380
 		var v := UIKit.vbox(6)
 		card.add_child(v)
 		v.add_child(_card_titulo(String(p.get("icone", "mobo")), String(p["nome"]), "Total em estoque: %d un." % InventoryManager.part_total(pid)))
@@ -140,7 +191,7 @@ func _montar_pecas() -> void:
 			info.add_child(UIKit.label("%s  •  R$ %.0f  •  Confiabilidade %.0f%%  •  Estoque: %d" % [
 				String(DataDB.NOME_QUALIDADES[q]), preco, float(qd["fiabilidade"]) * 100.0,
 				InventoryManager.part_stock(pid, q)
-			], 11, UIKit.CREAM))
+			], 11, UIKit.CREAM, true))
 			info.add_child(UIKit.label(String(qd["nota"]), 10, UIKit.MUTED, true))
 			var btn := UIKit.button("COMPRAR x1", UIKit.BTN_NEUTRAL, 11, 100)
 			btn.disabled = EconomyManager.saldo() < preco
@@ -153,16 +204,19 @@ func _montar_pecas() -> void:
 				_atualizar()
 			)
 			row.add_child(btn)
-		_conteudo.add_child(card)
+		grid.add_child(card)
 
 func _montar_melhorias() -> void:
 	_conteudo.add_child(UIKit.label("Investimentos permanentes na oficina. Manutenção é cobrada diariamente junto com o aluguel.", 12, UIKit.MUTED, true))
+	var grid := _nova_grade()
 	for uid: String in DataDB.upgrades:
 		var u: Dictionary = DataDB.upgrades[uid]
 		var preco := float(u["preco"])
 		var rep_min := float(u.get("reputacao_min", 0))
 		var owns := InventoryManager.has_upgrade(uid)
 		var card := UIKit.panel(UIKit.PANEL_MID if owns else UIKit.PANEL_DARK, UIKit.GREEN if owns else UIKit.BORDER, 10)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size.x = 380
 		var v := UIKit.vbox(6)
 		card.add_child(v)
 		v.add_child(_card_titulo(String(u.get("icone", "bench")), String(u["nome"]), "Manutenção diária: R$ %.0f" % float(u["manutencao"])))
@@ -187,4 +241,4 @@ func _montar_melhorias() -> void:
 			_atualizar()
 		)
 		linha.add_child(btn)
-		_conteudo.add_child(card)
+		grid.add_child(card)

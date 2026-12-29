@@ -35,9 +35,23 @@ func _rodar() -> void:
 	root.add_child(main)
 	await process_frame
 	_assert(UIManager.current_screen != null, "Tela inicial não carregou")
-	_assert(DataDB.cases.size() == 30, "A coleção de 30 casos existentes mudou")
+	_assert(DataDB.cases.size() >= 80, "A coleção deve conter ao menos 80 casos")
+	var ids_casos: Dictionary = {}
+	for caso_validacao: Dictionary in DataDB.cases:
+		var cid := String(caso_validacao.get("id", ""))
+		_assert(cid != "" and not ids_casos.has(cid), "ID de caso ausente ou repetido: " + cid)
+		ids_casos[cid] = true
+		_assert(int(caso_validacao.get("dificuldade", 0)) >= 1 and int(caso_validacao.get("dificuldade", 0)) <= 3, "Dificuldade inválida em " + cid)
+		_assert(DataDB.faults.has(caso_validacao.get("falha", "")), "Falha inválida em " + cid)
+		_assert(DataDB.customers.has(caso_validacao.get("cliente", "")), "Cliente inválido em " + cid)
+		_assert(caso_validacao.get("maquina", {}) is Dictionary and String(caso_validacao.get("sintoma", "")) != "" and String(caso_validacao.get("info_extra", "")) != "", "Caso incompleto: " + cid)
 	_assert(DataDB.tools.size() == 13, "A coleção de ferramentas existentes mudou")
-	_assert(DataDB.faults.size() >= 11, "Falhas insuficientes")
+	_assert(DataDB.faults.size() == 20, "O catálogo deve conter 20 tipos de falha")
+	_assert(DataDB.parts.has("cmos_battery"), "Bateria CMOS não está disponível na loja")
+	_assert(DataDB.repairs.has("replace_cmos_battery"), "Reparo de bateria CMOS ausente")
+	_assert(DataDB.repairs.has("run_antivirus"), "Reparo de antivírus ausente")
+	_assert(DataDB.faults["cmos_battery_failure"]["reparos"].has("replace_cmos_battery"), "Falha CMOS não aceita troca da bateria")
+	_assert(DataDB.faults["malware_infection"]["reparos"].has("run_antivirus"), "Malware não aceita antivírus offline")
 	_assert(GameManager.phase == GameManager.PHASE_MENU, "Fase inicial deveria ser MENU")
 
 	GameManager.novo_jogo()
@@ -46,6 +60,14 @@ func _rodar() -> void:
 	_assert(GameManager.state["money"] == 120.0, "Saldo inicial incorreto")
 	_assert(InventoryManager.tools_owned().size() == 4, "Ferramentas iniciais incorretas")
 	_assert(GameManager.subphase == GameManager.SUB_BALCAO, "Primeiro cliente não chegou ao balcão")
+	var compra_no_expediente: Dictionary = InventoryManager.buy_tool("post_speaker")
+	_assert(not bool(compra_no_expediente["ok"]), "Compra fora da tela da loja foi aceita")
+	GameManager.ir_para(GameManager.PHASE_SHOP)
+	_assert(GameManager.phase == GameManager.PHASE_SHOP, "Não foi possível abrir a loja durante o expediente")
+	var compra_na_loja: Dictionary = InventoryManager.buy_tool("post_speaker")
+	_assert(bool(compra_na_loja["ok"]) and InventoryManager.has_tool("post_speaker"), "Compra na loja durante o expediente falhou")
+	GameManager.voltar_da_loja()
+	_assert(GameManager.phase == GameManager.PHASE_WORKSHOP, "Retorno da loja não voltou ao expediente")
 
 	var clientes: int = int(GameManager.customers_today)
 	var total_diag := 0
@@ -89,11 +111,8 @@ func _rodar() -> void:
 			if not InventoryManager.has_tool(String(tid)):
 				if float(DataDB.tools[tid]["reputacao_min"]) > ProgressionManager.reputacao():
 					continue
-				GameManager.state["money"] = maxf(GameManager.state["money"], 1500.0)
-				var compra: Dictionary = InventoryManager.buy_tool(String(tid))
-				_assert(bool(compra["ok"]), "Falha ao comprar ferramenta " + tid)
-				if not bool(compra["ok"]):
-					continue
+				# Disponibiliza ferramenta no inventário de simulação sem comprar durante o expediente.
+				GameManager.state["tools"].append(String(tid))
 			var alvo := String(DataDB.tools[tid]["alvo"])
 			if alvo == "qualquer":
 				alvo = "mobo"
@@ -108,9 +127,9 @@ func _rodar() -> void:
 		var peca := String(rep_data.get("peca", ""))
 		var qual := "standard" if bool(rep_data.get("peca_obrigatoria", false)) else ""
 		if peca != "" and InventoryManager.part_total(peca) == 0:
-			GameManager.state["money"] = maxf(GameManager.state["money"], 1500.0)
-			var compra_p: Dictionary = InventoryManager.buy_part(peca, qual, 1)
-			_assert(bool(compra_p["ok"]), "Falha ao comprar peça " + peca)
+			var chave_peca := peca + ":" + qual
+			var estoque_test: Dictionary = GameManager.state["parts"]
+			estoque_test[chave_peca] = 1
 		if peca != "" and InventoryManager.part_total(peca) == 0:
 			qual = ""
 		var r_rep: Dictionary = RepairSystem.executar(corr, qual, false)
@@ -126,12 +145,14 @@ func _rodar() -> void:
 	_assert(GameManager.phase == GameManager.PHASE_REPORT, "Após todos os clientes deveria ir ao relatório")
 	_assert(GameManager.last_report["servicos_ok"] == clientes, "Nem todos os serviços foram contabilizados como corretos")
 	_assert(GameManager.tem_save(), "Save não foi criado")
+	GameManager.ir_para(GameManager.PHASE_WORKSHOP)
+	_assert(GameManager.phase == GameManager.PHASE_REPORT, "Foi possível ignorar a preparação e abrir o expediente")
 	print("Dia 1 concluído: diagnósticos=%d reparos=%s saldo=%.0f reputação=%.1f" % [
 		total_diag, str(total_repairs), EconomyManager.saldo(), ProgressionManager.reputacao()
 	])
 
 	# Testa telas e navegação
-	for sc in ["MainMenu", "Workshop", "Shop", "Inventory", "Report", "GameOver"]:
+	for sc in ["MainMenu", "Workshop", "Shop", "Inventory", "Finance", "Report", "GameOver"]:
 		var packed: PackedScene = load("res://scenes/%s.tscn" % sc)
 		_assert(packed != null, "Cena ausente: " + sc)
 		var inst := packed.instantiate()
@@ -142,14 +163,31 @@ func _rodar() -> void:
 		await process_frame
 		print("Tela OK: ", sc)
 
-	# Testa economia: compra de melhoria, peças, avaliação de erro e abuso de preço
+	GameManager.ir_para(GameManager.PHASE_PREP)
+	# A preparação permite compras, cobra saldo e salva equipamentos adquiridos.
+	_assert(GameManager.phase == GameManager.PHASE_PREP, "Fim do expediente deve abrir preparação")
 	GameManager.state["money"] = 2000.0
 	GameManager.state["reputation"] = 50.0
+	GameManager.state["tools"].erase("post_speaker")
 	var up: Dictionary = InventoryManager.buy_upgrade("bancada")
 	_assert(bool(up["ok"]), "Não comprou melhoria bancada")
-	_assert(ProgressionManager.minutos_por_dia() == 570, "Bancada não aumentou minutos")
+	_assert(EconomyManager.saldo() < 2000.0, "Compra não deduziu o saldo")
+	var compra_tool: Dictionary = InventoryManager.buy_tool("post_speaker")
+	_assert(bool(compra_tool["ok"]) and InventoryManager.has_tool("post_speaker"), "Equipamento comprado não foi adicionado ao inventário")
 	var p: Dictionary = InventoryManager.buy_part("psu", "premium", 2)
 	_assert(bool(p["ok"]) and InventoryManager.part_stock("psu", "premium") == 2, "Estoque de peças inconsistente")
+	GameManager.state["loan"] = {}
+	GameManager.state["money"] = 0.0
+	var loan: Dictionary = EconomyManager.solicitar_emprestimo(250.0)
+	_assert(bool(loan["ok"]) and is_equal_approx(EconomyManager.saldo(), 250.0), "Empréstimo não creditou o principal")
+	_assert(is_equal_approx(float(EconomyManager.emprestimo_ativo().get("total", 0)), 325.0) and is_equal_approx(float(EconomyManager.emprestimo_ativo().get("parcela", 0)), 65.0), "Juros ou parcela do empréstimo incorretos")
+	var parcela: float = EconomyManager.cobrar_parcela_emprestimo()
+	_assert(is_equal_approx(parcela, 65.0) and int(EconomyManager.emprestimo_ativo().get("parcelas_restantes", 0)) == 4, "Cobrança da parcela não atualizou o contrato")
+	GameManager.state["loan"] = {}
+	_assert(GameManager.tem_save(), "Compra não persistiu save")
+	GameManager.continuar_jogo()
+	_assert(GameManager.phase == GameManager.PHASE_PREP and InventoryManager.has_tool("post_speaker") and InventoryManager.has_upgrade("bancada") and InventoryManager.part_stock("psu", "premium") == 2, "Preparação, ferramentas, melhorias ou estoque não persistiram após carregar save")
+	_assert(ProgressionManager.minutos_por_dia() == 570, "Bancada não aumentou minutos")
 
 	var caso_test: Dictionary = DataDB.cases[0]
 	var aval_abuso: Dictionary = ProgressionManager.avaliar_atendimento(caso_test, "replace_psu", "premium", 9999.0, true, 1, false)
@@ -170,9 +208,12 @@ func _rodar() -> void:
 		_assert(String(evidencia_invalida["texto"]).begins_with("Sem leitura anormal"), "Alvo inválido não recebeu resultado neutro")
 		_assert(String(evidencia_invalida["atendimento_id"]) != "", "Evidência de alvo inválido perdeu o atendimento")
 
-	# Testa continuar jogo e encerramento por falência
-	GameManager.continuar_jogo()
-	_assert(GameManager.phase == GameManager.PHASE_WORKSHOP, "continuar_jogo falhou")
+	# Abrir a oficina incrementa exatamente um dia e volta ao fluxo normal.
+	var dia_anterior := int(GameManager.state["day"])
+	GameManager.proximo_dia()
+	_assert(GameManager.phase == GameManager.PHASE_WORKSHOP and int(GameManager.state["day"]) == dia_anterior + 1, "Abertura da oficina não iniciou o próximo dia")
+	GameManager.state["next_day_pending"] = false
+	GameManager.day_closed = false
 	GameManager.state["money"] = -150.0
 	GameManager.encerrar_dia()
 	_assert(GameManager.phase == GameManager.PHASE_GAME_OVER and GameManager.game_over_reason == "falencia", "Falência não detectada")

@@ -5,6 +5,9 @@ signal money_changed(novo_saldo: float)
 
 const ALUGUEL_BASE := 35.0
 const TAXA_DIAGNOSTICO := 25.0
+const EMPRESTIMOS := [250.0, 500.0, 1000.0]
+const PRAZO_EMPRESTIMO := 5
+const JUROS_EMPRESTIMO := 0.30
 
 func saldo() -> float:
 	return float(GameManager.state.get("money", 0.0))
@@ -25,6 +28,45 @@ func receber(valor: float) -> void:
 	GameManager.state["money"] = saldo() + valor
 	GameManager.add_day_revenue(valor)
 	money_changed.emit(saldo())
+
+func emprestimo_ativo() -> Dictionary:
+	var loan: Variant = GameManager.state.get("loan", {})
+	return loan if loan is Dictionary else {}
+
+func solicitar_emprestimo(valor: float) -> Dictionary:
+	if valor not in EMPRESTIMOS:
+		return {"ok": false, "msg": "Valor de empréstimo indisponível."}
+	if not emprestimo_ativo().is_empty():
+		return {"ok": false, "msg": "Já existe um empréstimo em andamento."}
+	var total := roundf(valor * (1.0 + JUROS_EMPRESTIMO))
+	var parcela := total / float(PRAZO_EMPRESTIMO)
+	GameManager.state["money"] = saldo() + valor
+	GameManager.state["loan"] = {
+		"principal": valor,
+		"total": total,
+		"parcela": parcela,
+		"parcelas_restantes": PRAZO_EMPRESTIMO,
+		"juros": JUROS_EMPRESTIMO
+	}
+	money_changed.emit(saldo())
+	GameManager.salvar()
+	return {"ok": true, "msg": "Empréstimo de R$ %.0f contratado. Total a pagar: R$ %.0f em %d parcelas de R$ %.0f." % [valor, total, PRAZO_EMPRESTIMO, parcela]}
+
+func cobrar_parcela_emprestimo() -> float:
+	var loan := emprestimo_ativo()
+	if loan.is_empty() or int(loan.get("parcelas_restantes", 0)) <= 0:
+		return 0.0
+	var parcela := float(loan.get("parcela", 0.0))
+	GameManager.state["money"] = saldo() - parcela
+	GameManager.add_day_expense(parcela)
+	GameManager.day_loan_payment = parcela
+	loan["parcelas_restantes"] = int(loan.get("parcelas_restantes", 0)) - 1
+	if int(loan["parcelas_restantes"]) <= 0:
+		GameManager.state["loan"] = {}
+	else:
+		GameManager.state["loan"] = loan
+	money_changed.emit(saldo())
+	return parcela
 
 func despesa_fixa_diaria() -> float:
 	return ALUGUEL_BASE + InventoryManager.upkeep_total()

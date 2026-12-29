@@ -8,7 +8,9 @@ var SCREEN_PATHS := {
 	"WORKSHOP": "res://scenes/Workshop.tscn",
 	"SHOP": "res://scenes/Shop.tscn",
 	"INVENTORY": "res://scenes/Inventory.tscn",
+	"FINANCE": "res://scenes/Finance.tscn",
 	"REPORT": "res://scenes/Report.tscn",
+	"PREP": "res://scenes/Shop.tscn",
 	"GAME_OVER": "res://scenes/GameOver.tscn"
 }
 

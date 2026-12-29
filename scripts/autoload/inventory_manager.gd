@@ -19,6 +19,8 @@ func has_tool(tool_id: String) -> bool:
 	return tool_id in tools_owned()
 
 func buy_tool(tool_id: String) -> Dictionary:
+	if not _loja_aberta():
+		return {"ok": false, "msg": "Abra a loja para fazer compras."}
 	if not DataDB.tools.has(tool_id):
 		return {"ok": false, "msg": "Ferramenta desconhecida."}
 	if has_tool(tool_id):
@@ -30,6 +32,7 @@ func buy_tool(tool_id: String) -> Dictionary:
 	if not EconomyManager.pagar(price):
 		return {"ok": false, "msg": "Saldo insuficiente."}
 	GameManager.state["tools"].append(tool_id)
+	GameManager.salvar()
 	inventory_changed.emit()
 	return {"ok": true, "msg": "%s adquirida!" % data["nome"]}
 
@@ -40,6 +43,8 @@ func has_upgrade(upgrade_id: String) -> bool:
 	return upgrade_id in upgrades_owned()
 
 func buy_upgrade(upgrade_id: String) -> Dictionary:
+	if not _loja_aberta():
+		return {"ok": false, "msg": "Abra a loja para fazer compras."}
 	if not DataDB.upgrades.has(upgrade_id):
 		return {"ok": false, "msg": "Melhoria desconhecida."}
 	if has_upgrade(upgrade_id):
@@ -50,6 +55,7 @@ func buy_upgrade(upgrade_id: String) -> Dictionary:
 	if not EconomyManager.pagar(float(data["preco"])):
 		return {"ok": false, "msg": "Saldo insuficiente."}
 	GameManager.state["upgrades"].append(upgrade_id)
+	GameManager.salvar()
 	inventory_changed.emit()
 	return {"ok": true, "msg": "%s instalada!" % data["nome"]}
 
@@ -82,6 +88,10 @@ func part_unit_cost(part_id: String, quality: String) -> float:
 	return float(DataDB.parts.get(part_id, {}).get("qualidades", {}).get(quality, {}).get("preco", 0))
 
 func buy_part(part_id: String, quality: String, qty: int = 1) -> Dictionary:
+	if not _loja_aberta():
+		return {"ok": false, "msg": "Abra a loja para fazer compras."}
+	if qty <= 0:
+		return {"ok": false, "msg": "Quantidade inválida."}
 	if not DataDB.parts.has(part_id) or not DataDB.QUALIDADES.has(quality):
 		return {"ok": false, "msg": "Peça inválida."}
 	var unit := part_unit_cost(part_id, quality)
@@ -91,8 +101,12 @@ func buy_part(part_id: String, quality: String, qty: int = 1) -> Dictionary:
 	var key := part_id + ":" + quality
 	var stock: Dictionary = GameManager.state["parts"]
 	stock[key] = int(stock.get(key, 0)) + qty
+	GameManager.salvar()
 	inventory_changed.emit()
 	return {"ok": true, "msg": "%s x%d estocada(s)." % [DataDB.parts[part_id]["qualidades"][quality]["nome"], qty]}
+
+func _loja_aberta() -> bool:
+	return GameManager.phase == GameManager.PHASE_SHOP or GameManager.phase == GameManager.PHASE_PREP
 
 func consume_part(part_id: String, quality: String) -> bool:
 	var key := part_id + ":" + quality

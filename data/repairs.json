@@ -133,5 +133,23 @@
     "peca_obrigatoria": false,
     "descricao": "Limpa o CMOS via jumper e ajusta perfil de memória, voltagem e ordem de boot.",
     "custo_mao_de_obra": 35
+  },
+  "replace_cmos_battery": {
+    "nome": "Substituir bateria CMOS",
+    "tempo": 15,
+    "ferramentas": ["screwdriver"],
+    "peca": "cmos_battery",
+    "peca_obrigatoria": true,
+    "descricao": "Remove a célula esgotada, instala uma bateria nova e configura data e ordem de boot.",
+    "custo_mao_de_obra": 30
+  },
+  "run_antivirus": {
+    "nome": "Executar antivírus offline",
+    "tempo": 30,
+    "ferramentas": ["diag_usb"],
+    "peca": "",
+    "peca_obrigatoria": false,
+    "descricao": "Inicializa pelo Pen Drive de Diagnóstico, remove malware e valida os arquivos do sistema.",
+    "custo_mao_de_obra": 45
   }
 }
